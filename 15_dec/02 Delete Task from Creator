@@ -1,0 +1,101 @@
+	PORTAL_ID = "60072010791";
+	// -----------------------------------------
+	// STEP 1: FIND DIRECT CHILDREN
+	// -----------------------------------------
+	child_criteria = "(Parent_Task_ID == \"" + task_id + "\")";
+	creator_children = zoho.creator.getRecords("cocktailartcompany","project-dashboard","Task_Report",child_criteria,1,200,"zoho_creator_connection");
+	info "DIRECT CHILDREN:";
+	info creator_children;
+	// -----------------------------------------
+	// STEP 2: PROCESS EACH DIRECT CHILD
+	// -----------------------------------------
+	if(creator_children.get("code") == 3000)
+	{
+		for each  child_task in creator_children.get("data")
+		{
+			child_task_id = child_task.get("Task_ID").toString();
+			// Find level 2 children
+			level2_criteria = "(Parent_Task_ID == \"" + child_task_id + "\")";
+			level2_children = zoho.creator.getRecords("cocktailartcompany","project-dashboard","Task_Report",level2_criteria,1,200,"zoho_creator_connection");
+			info "LEVEL 2 CHILDREN:";
+			info level2_children;
+			if(level2_children.get("code") == 3000)
+			{
+				for each  level2_task in level2_children.get("data")
+				{
+					level2_task_id = level2_task.get("Task_ID").toString();
+					// Find level 3 children
+					level3_criteria = "(Parent_Task_ID == \"" + level2_task_id + "\")";
+					level3_children = zoho.creator.getRecords("cocktailartcompany","project-dashboard","Task_Report",level3_criteria,1,200,"zoho_creator_connection");
+					info "LEVEL 3 CHILDREN:";
+					info level3_children;
+					// Delete level 3 first
+					if(level3_children.get("code") == 3000)
+					{
+						for each  level3_task in level3_children.get("data")
+						{
+							level3_record_id = level3_task.get("ID");
+							delete_level3_response = invokeurl
+							[
+								url :"https://www.zohoapis.in/creator/v2.1/data/cocktailartcompany/project-dashboard/report/Task_Report/" + level3_record_id
+								type :DELETE
+								connection:"zoho_creator_connection"
+							];
+							info "LEVEL 3 DELETED:";
+							info delete_level3_response;
+						}
+					}
+					// Delete level 2
+					level2_record_id = level2_task.get("ID");
+					delete_level2_response = invokeurl
+					[
+						url :"https://www.zohoapis.in/creator/v2.1/data/cocktailartcompany/project-dashboard/report/Task_Report/" + level2_record_id
+						type :DELETE
+						connection:"zoho_creator_connection"
+					];
+					info "LEVEL 2 DELETED:";
+					info delete_level2_response;
+				}
+			}
+			// Delete direct child
+			child_record_id = child_task.get("ID");
+			delete_child_response = invokeurl
+			[
+				url :"https://www.zohoapis.in/creator/v2.1/data/cocktailartcompany/project-dashboard/report/Task_Report/" + child_record_id
+				type :DELETE
+				connection:"zoho_creator_connection"
+			];
+			info "DIRECT CHILD DELETED:";
+			info delete_child_response;
+		}
+	}
+	// -----------------------------------------
+	// STEP 3: FIND ORIGINAL PARENT
+	// -----------------------------------------
+	parent_criteria = "(Task_ID == \"" + task_id + "\")";
+	creator_parent = zoho.creator.getRecords("cocktailartcompany","project-dashboard","Task_Report",parent_criteria,1,200,"zoho_creator_connection");
+	info "ORIGINAL PARENT:";
+	info creator_parent;
+	// -----------------------------------------
+	// STEP 4: DELETE ORIGINAL PARENT
+	// -----------------------------------------
+	if(creator_parent.get("code") == 3000)
+	{
+		for each  parent_task in creator_parent.get("data")
+		{
+			parent_record_id = parent_task.get("ID");
+			delete_parent_response = invokeurl
+			[
+				url :"https://www.zohoapis.in/creator/v2.1/data/cocktailartcompany/project-dashboard/report/Task_Report/" + parent_record_id
+				type :DELETE
+				connection:"zoho_creator_connection"
+			];
+			info "PARENT DELETED:";
+			info delete_parent_response;
+		}
+	}
+	else
+	{
+		info "Parent task not found in Creator.";
+	}
+	return "success";
