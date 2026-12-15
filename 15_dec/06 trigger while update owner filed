@@ -1,0 +1,172 @@
+portalId = "60072010791";
+// Use your actual project and parent task IDs
+// projectId = "...";
+// taskId = "...";
+// STEP 1: Fetch parent task
+parent_response = invokeurl
+[
+	url :"https://projects.zoho.in/api/v3/portal/" + portalId + "/projects/" + projectId + "/tasks/" + taskId
+	type :GET
+	connection:"project_connection_1"
+];
+// STEP 2: Get existing stored Map
+stored_data = parent_response.get("store_assigned_user_data");
+assigned_users_collection = Map();
+if(stored_data != null && stored_data.toString() != "")
+{
+	assigned_users_collection = stored_data.toMap();
+}
+info "EXISTING STORED USERS:";
+info assigned_users_collection;
+// STEP 3: Get currently assigned users
+original_owners = parent_response.get("owners_and_work").get("owners");
+created_child_tasks = List();
+new_users_found = false;
+creation_failed = false;
+// STEP 4: Compare each current owner with stored Map
+for each  owner in original_owners
+{
+	user_email = owner.get("email");
+	if(user_email != null && user_email != "Unassigned User")
+	{
+		// Check whether user already has a child task
+		if(assigned_users_collection.containsKey(user_email) == false)
+		{
+			new_users_found = true;
+			info "NEW USER FOUND: " + user_email;
+			// STEP 5: Prepare child task
+			values_map = Map();
+			values_map.put("name",parent_response.get("name"));
+			values_map.put("description",parent_response.get("description"));
+			values_map.put("start_date",parent_response.get("start_date"));
+			values_map.put("end_date",parent_response.get("end_date"));
+			values_map.put("priority",parent_response.get("priority"));
+			values_map.put("billing_type",parent_response.get("billing_type"));
+			values_map.put("created_manually",false);
+			// Set parent task
+			parental_info = Map();
+			parental_info.put("parent_task_id",taskId);
+			values_map.put("parental_info",parental_info);
+			// Assign only the new user
+			owners_list = List();
+			owner_map = Map();
+			owner_map.put("zpuid",owner.get("zpuid"));
+			work_value = owner.get("work_values");
+			if(work_value == null || work_value.toString() == "" || work_value.toString() == "0")
+			{
+				work_value = "00:00";
+			}
+			else
+			{
+				work_value = work_value.toString();
+			}
+			owner_map.put("work_values",work_value);
+			owners_list.add(owner_map);
+			owners_and_work = Map();
+			owners_and_work.put("work_type","standard");
+			owners_and_work.put("unit","hours_per_day");
+			owners_and_work.put("copy_task_duration",false);
+			owners_and_work.put("refresh_business_hours",false);
+			owners_and_work.put("owners",owners_list);
+			values_map.put("owners_and_work",owners_and_work);
+			// STEP 6: Create child task
+			headers_map = Map();
+			headers_map.put("Content-Type","application/json");
+			subTaskResponse = invokeurl
+			[
+				url :"https://projects.zoho.in/api/v3/portal/" + portalId + "/projects/" + projectId + "/tasks"
+				type :POST
+				body:values_map.toString()
+				headers:headers_map
+				connection:"project_connection_1"
+			];
+			info "CHILD TASK RESPONSE:";
+			info subTaskResponse;
+			// STEP 7: Save only successful child creation
+			child_task_id = subTaskResponse.get("id");
+			if(child_task_id != null && subTaskResponse.get("error") == null)
+			{
+				assigned_users_collection.put(user_email,child_task_id.toString());
+				created_child_tasks.add(child_task_id);
+				info "CHILD TASK CREATED FOR: " + user_email;
+			}
+			else
+			{
+				creation_failed = true;
+				info "CHILD TASK CREATION FAILED FOR: " + user_email;
+			}
+		}
+		else
+		{
+			info "USER ALREADY EXISTS: " + user_email;
+			info "EXISTING CHILD TASK ID: " + assigned_users_collection.get(user_email);
+		}
+	}
+}
+// STEP 8: Update parent Map
+// Do not proceed if any child creation failed
+if(creation_failed == false)
+{
+	up_map = Map();
+	up_map.put("store_assigned_user_data",assigned_users_collection.toString());
+	headers_map = Map();
+	headers_map.put("Content-Type","application/json");
+	update_response = invokeurl
+	[
+		url :"https://projects.zoho.in/api/v3/portal/" + portalId + "/projects/" + projectId + "/tasks/" + taskId
+		type :PATCH
+		body:up_map.toString()
+		headers:headers_map
+		connection:"project_connection_1"
+	];
+	info "PARENT MAP UPDATE RESPONSE:";
+	info update_response;
+	// STEP 9: Verify saved Map by fetching parent again
+	verify_response = invokeurl
+	[
+		url :"https://projects.zoho.in/api/v3/portal/" + portalId + "/projects/" + projectId + "/tasks/" + taskId
+		type :GET
+		connection:"project_connection_1"
+	];
+	saved_data = verify_response.get("store_assigned_user_data");
+	if(saved_data != null && saved_data.toString() == assigned_users_collection.toString())
+	{
+		info "MAP SAVED SUCCESSFULLY";
+		// STEP 10: Make parent task unassigned
+		// Verify this ZPUID is your portal's Unassigned User ID.
+		owners_list = List();
+		unassigned_owner = Map();
+		unassigned_owner.put("zpuid","445279000000068402");
+		unassigned_owner.put("work_values","00:00");
+		owners_list.add(unassigned_owner);
+		owners_and_work = Map();
+		owners_and_work.put("work_type","standard");
+		owners_and_work.put("unit","hours_per_day");
+		owners_and_work.put("copy_task_duration",false);
+		owners_and_work.put("refresh_business_hours",false);
+		owners_and_work.put("owners",owners_list);
+		final_update = Map();
+		final_update.put("owners_and_work",owners_and_work);
+		final_response = invokeurl
+		[
+			url :"https://projects.zoho.in/api/v3/portal/" + portalId + "/projects/" + projectId + "/tasks/" + taskId
+			type :PATCH
+			body:final_update.toString()
+			headers:headers_map
+			connection:"project_connection_1"
+		];
+		info "PARENT OWNER RESET RESPONSE:";
+		info final_response;
+	}
+	else
+	{
+		info "ERROR: STORED MAP VERIFICATION FAILED. PARENT OWNERS NOT RESET.";
+	}
+}
+else
+{
+	info "ERROR: ONE OR MORE CHILD TASKS FAILED. PARENT OWNERS NOT RESET.";
+}
+info "NEW CHILD TASKS CREATED:";
+info created_child_tasks;
+return created_child_tasks;
