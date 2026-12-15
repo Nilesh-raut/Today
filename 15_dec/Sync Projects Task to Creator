@@ -1,0 +1,173 @@
+// sendmail
+// [
+// 	from :zoho.adminuserid
+// 	to :"teviwi5757@kosave.com"
+// 	subject :"3"
+// 	message :"tets 3"
+// ]
+PORTAL_ID = "60072010791";
+fetch_task = invokeurl
+[
+	url :"https://projectsapi.zoho.in/api/v3/portal/60072010791/projects/" + project_id + "/tasks/" + task_id
+	type :GET
+	connection:"project_connection_1"
+];
+// info fetch_task;
+PROJECT_ID = fetch_task.get("project").get("id");
+project_details = invokeurl
+[
+	url :"https://projectsapi.zoho.in//api/v3/portal/" + PORTAL_ID + "/projects/" + PROJECT_ID
+	type :GET
+	connection:"project_connection_1"
+];
+creator_map = Map();
+creator_map.put("Task_Name",fetch_task.get("name"));
+// --------------------------------- search creator id
+zoho_creator_user_rec_id = List();
+task_user = fetch_task.get("owners_and_work").get("owners");
+check = true;
+for each  user_itera in task_user
+{
+	criteria = "(email1 == \"" + user_itera.get("email") + "\")";
+	creator_users = zoho.creator.getRecords("cocktailartcompany","project-dashboard","Copy_of_Users",criteria,1,200,"zoho_creator_connection");
+	if(creator_users.get("code") == 3000)
+	{
+		zoho_creator_user_rec_id.add(creator_users.get("data").get(0).get("ID"));
+		if(check == true && fetch_task.get("parental_info") != null)
+		{
+			creator_map.put("root_task_id",fetch_task.get("parental_info").get("root_task_id"));
+			check = false;
+		}
+	}
+}
+// ---------------------------------
+creator_map.put("Owner2",zoho_creator_user_rec_id);
+creator_map.put("Custom_Status",fetch_task.get("status").get("name"));
+creator_map.put("Task_System_ID",fetch_task.get("prefix"));
+creator_map.put("Task_ID",fetch_task.get("id"));
+if(fetch_task.get("parental_info") != null)
+{
+	creator_map.put("Parent_Task_ID",fetch_task.get("parental_info").get("parent_task_id"));
+}
+creator_map.put("Projects_Lookup",creator_project_rec_id);
+if(fetch_task.containsKey("tasklist"))
+{
+	tasklist_id = fetch_task.get("tasklist").get("id");
+	tasklist_name = fetch_task.get("tasklist").get("name");
+	// 		info tasklist_id;
+	// 		info tasklist_name;
+	creator_map.put("Task_List_ID",tasklist_id);
+	creator_map.put("Task_List_Name",tasklist_name);
+	info "ola ola ---------";
+}
+creator_map.put("is_it_created_manually",fetch_task.get("created_manually"));
+temp_map = Map();
+create_response = zoho.creator.createRecord("cocktailartcompany","project-dashboard","Task",creator_map,temp_map,"zoho_creator_connection");
+info "CREATOR CREATE RESPONSE:";
+info create_response;
+// --------------------------------------------------------
+creator_user_ids = List();
+// STEP 1: Fetch users from 5 pages
+for each  page_no in {1,2,3,4,5}
+{
+	project_users = invokeurl
+	[
+		url :"https://projectsapi.zoho.in/api/v3.1/portal/" + PORTAL_ID + "/projects/" + project_id + "/users?type=portal_user&view_type=active&page=" + page_no + "&per_page=200"
+		type :GET
+		connection:"project_connection_1"
+	];
+	info "FETCHING PAGE:";
+	info page_no;
+	users_list = project_users.get("users");
+	if(users_list != null && users_list.size() > 0)
+	{
+		for each  user_rec in users_list
+		{
+			user_email = user_rec.get("email");
+			if(user_email != null && user_email != "")
+			{
+				criteria = "(email1 == \"" + user_email + "\")";
+				creator_users = zoho.creator.getRecords("cocktailartcompany","project-dashboard","Copy_of_Users",criteria,1,200,"zoho_creator_connection");
+				if(creator_users.get("code") == 3000)
+				{
+					creator_id = creator_users.get("data").get(0).get("ID");
+					if(!creator_user_ids.contains(creator_id))
+					{
+						creator_user_ids.add(creator_id);
+					}
+				}
+			}
+		}
+	}
+	else
+	{
+		info "No more users found on page:";
+		info page_no;
+	}
+}
+// STEP 2: Update Creator Project
+info "FINAL CREATOR USER IDS:";
+info creator_user_ids;
+update_map = Map();
+update_map.put("assigned_user",creator_user_ids);
+update_response = zoho.creator.updateRecord("cocktailartcompany","project-dashboard","Projects_Report",creator_project_rec_id,update_map,Map(),"zoho_creator_connection");
+info "PROJECT UPDATE RESPONSE:";
+info update_response;
+// -----------------------------------------------------------
+if(fetch_task.containsKey("tasklist"))
+{
+	tasklist_id = fetch_task.get("tasklist").get("id").toString();
+	tasklist_name = fetch_task.get("tasklist").get("name");
+	// Check whether Task List already exists
+	tasklist_criteria = "(Task_ID == \"" + tasklist_id + "\")";
+	existing_tasklist = zoho.creator.getRecords("cocktailartcompany","project-dashboard","Task_Report",tasklist_criteria,1,1,"zoho_creator_connection");
+	info "pirnt existing tasklist -----------------";
+	info existing_tasklist;
+	if(existing_tasklist.get("code") != 3000)
+	{
+		tasklist_map = Map();
+		tasklist_map.put("Task_ID",tasklist_id);
+		tasklist_map.put("Task_List_Name",tasklist_name);
+		tasklist_map.put("is_it_taskList",true);
+		tasklist_map.put("Projects_Lookup",creator_project_rec_id);
+		tasklist_create = zoho.creator.createRecord("cocktailartcompany","project-dashboard","Task",tasklist_map,Map(),"zoho_creator_connection");
+		info tasklist_create;
+	}
+	else if(existing_tasklist.get("code") == 3000)
+	{
+		found_task_list_creator = existing_tasklist.get("data").get(0).get("ID");
+		// Update existing Task List record
+		tasklist_record_id = existing_tasklist.get("data").get(0).get("ID");
+		tasklist_map = Map();
+		tasklist_map.put("Task_ID",tasklist_id);
+		tasklist_map.put("Task_List_Name",tasklist_name);
+		tasklist_map.put("is_it_taskList",true);
+		tasklist_map.put("Projects_Lookup",creator_project_rec_id);
+		tasklist_update = zoho.creator.updateRecord("cocktailartcompany","project-dashboard","Task_Report",tasklist_record_id,tasklist_map,Map(),"zoho_creator_connection");
+		info "Task List Updated:";
+		info tasklist_update;
+	}
+}
+// info create_response;
+// if(create_response.get("code") == 3000)
+// {
+// 	creator_proj_modu_rec = zoho.creator.getRecordById("cocktailartcompany","project-dashboard","Projects_Report",creator_project_rec_id,"zoho_creator_connection");
+// 	// info creator_proj_modu_rec;
+// 	new_user_list_proj = list();
+// 	new_user_list_proj.addAll(zoho_creator_user_rec_id);
+// 	info zoho_creator_user_rec_id;
+// 	info "------------";
+// 	if(creator_proj_modu_rec.get("code") == 3000)
+// 	{
+// 		creator_assigned_user = creator_proj_modu_rec.get("data").get("assigned_user");
+// 		for each  iter in creator_assigned_user
+// 		{
+// 			new_user_list_proj.add(iter.get("ID"));
+// 		}
+// 	}
+// 	update_map = Map();
+// 	update_map.put("assigned_user",new_user_list_proj);
+// 	update_response = zoho.creator.updateRecord("cocktailartcompany","project-dashboard","Projects_Report",creator_project_rec_id,update_map,Map(),"zoho_creator_connection");
+// 	info update_response;
+// }
+return "success";
