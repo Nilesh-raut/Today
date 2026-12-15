@@ -1,0 +1,264 @@
+// portalId = "60072010791";
+// // STEP 1: Fetch deleted task details
+// task_resp = invokeurl
+// [
+// 	url :"https://projects.zoho.in/api/v3/portal/" + portalId + "/projects/" + project_id + "/tasks/" + task_id
+// 	type :GET
+// 	connection:"project_connection_1"
+// ];
+// 		sendmail
+// 			[
+// 				from :zoho.adminuserid
+// 				to :"gegede1753@kosave.com"
+// 				subject :"2"
+// 				message :task_resp
+// 			]
+// info "DELETED TASK RESPONSE:";
+// info task_resp;
+// // STEP 2: Check whether this task has a parent
+// parental_info = task_resp.get("parental_info");
+// if(parental_info != null)
+// {
+// 	parent_task_id = parental_info.get("parent_task_id");
+// 	deleted_task_id = task_id;
+// 	info "PARENT TASK ID:";
+// 	info parent_task_id;
+// 	// STEP 3: Fetch parent task
+// 	parent_response = invokeurl
+// 	[
+// 		url :"https://projects.zoho.in/api/v3/portal/" + portalId + "/projects/" + project_id + "/tasks/" + parent_task_id
+// 		type :GET
+// 		connection:"project_connection_1"
+// 	];
+// 	info "PARENT TASK RESPONSE:";
+// 	info parent_response;
+// 	// STEP 4: Get existing Map
+// 	stored_data = parent_response.get("store_assigned_user_data");
+// 	if(stored_data != null)
+// 	{
+// 		assigned_users_collection = stored_data.toMap();
+// 		info "BEFORE DELETION:";
+// 		info assigned_users_collection;
+// 		// STEP 5: Find matching child task ID
+// 		keys_list = assigned_users_collection.keys();
+// 		removed_email = "";
+// 		for each  email in keys_list
+// 		{
+// 			child_id = assigned_users_collection.get(email);
+// 			if(child_id != null && child_id.toString() == deleted_task_id.toString())
+// 			{
+// 				removed_email = email;
+// 				break;
+// 			}
+// 		}
+// 		// STEP 6: Remove matching email
+// 		if(removed_email != "")
+// 		{
+// 			assigned_users_collection.remove(removed_email);
+// 			info "REMOVED EMAIL:";
+// 			info removed_email;
+// 			info "UPDATED MAP:";
+// 			info assigned_users_collection;
+// 			// STEP 7: Update parent custom field
+// 			up_map = Map();
+// 			up_map.put("store_assigned_user_data",assigned_users_collection.toString());
+// 			headers_map = Map();
+// 			headers_map.put("Content-Type","application/json");
+// 			update_response = invokeurl
+// 			[
+// 				url :"https://projects.zoho.in/api/v3/portal/" + portalId + "/projects/" + project_id + "/tasks/" + parent_task_id
+// 				type :PATCH
+// 				body:up_map.toString()
+// 				headers:headers_map
+// 				connection:"project_connection_1"
+// 			];
+// 			info "UPDATED PARENT MAP RESPONSE:";
+// 			info update_response;
+// 		}
+// 		else
+// 		{
+// 			info "Deleted child task ID not found in parent Map.";
+// 		}
+// 	}
+// 	else
+// 	{
+// 		info "Parent Map is empty.";
+// 	}
+// }
+// else
+// {
+// 	info "This task does not have a parent. No update required.";
+// }
+// portalId = "60072010791";
+// trash_response = invokeurl
+// [
+// 	url :"https://projects.zoho.in/api/v3/portal/" + portalId + "/bin?page=1&per_page=200"
+// 	type :GET
+// 	connection:"project_connection_1"
+// ];
+// trash_list = trash_response.get("trash");
+// for each  item in trash_list
+// {
+// 	if(item.get("id").toString() == task_id.toString())
+// 	{
+// 		info "FOUND DELETED TASK:";
+// 		info item;
+// 	}
+// }
+// ----------------------------------------------
+// sendmail
+// [
+// 	from :zoho.adminuserid
+// 	to :"gegede1753@kosave.com"
+// 	subject :"4"
+// 	message :task_id
+// ]
+// ---------------------------------------
+// portal_id = "60072010791";
+// parent_found = false;
+// parent_task_id = "";
+// parent_task_name = "";
+// // Check up to 10 pages, with 200 tasks per API request.
+// // Stop immediately when the parent is found or no more pages exist.
+// page_numbers = {1,2,3,4,5,6,7,8,9,10};
+// for each  page_no in page_numbers
+// {
+// 	task_response = invokeurl
+// 	[
+// 		url :"https://projects.zoho.in/api/v3/portal/" + portal_id + "/projects/" + project_id + "/tasks?page=" + page_no + "&per_page=200"
+// 		type :GET
+// 		connection:"project_connection_1"
+// 	];
+// 	task_list = task_response.get("tasks");
+// 	if(task_list != null)
+// 	{
+// 		for each  task_record in task_list
+// 		{
+// 			stored_value = task_record.get("store_assigned_user_data");
+// 			if(stored_value != null && stored_value != "")
+// 			{
+// 				stored_map = stored_value.toMap();
+// 				for each  email_key in stored_map.keys()
+// 				{
+// 					child_id = stored_map.get(email_key);
+// 					if(child_id != null && child_id.toString() == task_id.toString())
+// 					{
+// 						parent_found = true;
+// 						parent_task_id = task_record.get("id").toString();
+// 						parent_task_name = task_record.get("name");
+// 						info "PARENT TASK FOUND";
+// 						info parent_task_id;
+// 						info parent_task_name;
+// 						info "Matching email: " + email_key;
+// 						break;
+// 					}
+// 				}
+// 			}
+// 			if(parent_found)
+// 			{
+// 				break;
+// 			}
+// 		}
+// 	}
+// 	if(parent_found)
+// 	{
+// 		break;
+// 	}
+// 	page_info = task_response.get("page_info");
+// 	if(page_info == null || page_info.get("has_next_page") != true)
+// 	{
+// 		break;
+// 	}
+// }
+// if(parent_found)
+// {
+// 	info "Parent task ID: " + parent_task_id;
+// 	info "Parent task name: " + parent_task_name;
+// 	sendmail
+// 	[
+// 		from :zoho.adminuserid
+// 		to :"gegede1753@kosave.com"
+// 		subject :"5"
+// 		message :parent_task_id
+// 	]
+// 	// Next: fetch the parent task and remove the deleted child
+// 	// from store_assigned_user_data.
+// }
+// else
+// {
+// 	info "No parent task found for deleted child ID: " + task_id;
+// }
+// return "success";
+// -------------------------------------------------------------------------------------
+PORTAL_ID = "60072010791";
+filter_map = Map();
+criteria_list = List();
+criteria_map = Map();
+criteria_map.put("field_name","store_assigned_user_data");
+criteria_map.put("criteria_condition","contains");
+criteria_map.put("value",{task_id.toString()});
+criteria_map.put("module_name","task");
+criteria_list.add(criteria_map);
+filter_map.put("criteria",criteria_list);
+filter_map.put("pattern","1");
+search_response = invokeurl
+[
+	url :"https://projects.zoho.in/api/v3/portal/" + PORTAL_ID + "/projects/" + project_id + "/tasks?page=1&per_page=10&filter=" + filter_map.toString()
+	type :GET
+	connection:"project_connection_1"
+];
+tasks_list = search_response.get("tasks");
+if(tasks_list != null && tasks_list.size() > 0)
+{
+	for each  parent_task in tasks_list
+	{
+		parent_task_id = parent_task.get("id");
+		// Get the stored map
+		stored_data = parent_task.get("store_assigned_user_data");
+		if(stored_data != null && stored_data != "")
+		{
+			assigned_users_map = stored_data.toMap();
+			matched_email = "";
+			// Find which email has the deleted task ID
+			for each  email in assigned_users_map.keys()
+			{
+				stored_task_id = assigned_users_map.get(email).toString();
+				if(stored_task_id == task_id.toString())
+				{
+					matched_email = email;
+				}
+			}
+			// Remove only the matching email entry
+			if(matched_email != "")
+			{
+				assigned_users_map.remove(matched_email);
+				info "Deleted task ID: " + task_id;
+				info "Removed email: " + matched_email;
+				info "Updated map: " + assigned_users_map;
+				// Prepare parent task update
+				update_map = Map();
+				update_map.put("store_assigned_user_data",assigned_users_map.toString());
+				// Update parent task
+				update_response = invokeurl
+				[
+					url :"https://projects.zoho.in/api/v3/portal/" + PORTAL_ID + "/projects/" + project_id + "/tasks/" + parent_task_id
+					type :PATCH
+					body:update_map.toString()
+					headers:{"Content-Type":"application/json"}
+					connection:"project_connection_1"
+				];
+				info "PARENT UPDATE RESPONSE:";
+				info update_response;
+			}
+		}
+	}
+}
+// sendmail
+// [
+// 	from: zoho.adminuserid
+// 	to: "teviwi5757@kosave.com"
+// 	subject: "1"
+// 	message: search_response
+// ]
+info search_response;
+return "success";
