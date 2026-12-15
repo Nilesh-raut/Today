@@ -1,0 +1,108 @@
+portalId = "60072010791";
+// projectId = "484781000000151046";
+// parentTaskId = "484781000000165013";
+taskResponse = invokeurl
+[
+	url :"https://projects.zoho.in/api/v3/portal/" + portalId + "/projects/" + projectId + "/tasks/" + taskId
+	type :GET
+	connection:"project_connection_1"
+];
+parent_id = taskResponse.get("parental_info").get("parent_task_id");
+projectId = projectId;
+parentTaskId = parent_id;
+criteriaList = List();
+criteria = Map();
+criteria.put("field_name","parent_task");
+criteria.put("criteria_condition","is");
+criteria.put("value",{parentTaskId});
+criteriaList.add(criteria);
+filterMap = Map();
+filterMap.put("criteria",criteriaList);
+filterMap.put("pattern","1");
+// MISSING PARAMETER FIXED
+allChildTasks = List();
+pageNumbers = "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20".toList(",");
+// count = 1;
+for each  pageText in pageNumbers
+{
+	pageNo = pageText.toLong();
+	params = Map();
+	params.put("filter",filterMap.toString());
+	params.put("page",pageNo);
+	params.put("per_page",100);
+	response = invokeurl
+	[
+		url :"https://projects.zoho.in/api/v3/portal/" + portalId + "/projects/" + projectId + "/tasks"
+		type :GET
+		parameters:params
+		connection:"project_connection_1"
+	];
+	info "PAGE RESPONSE:";
+	info response;
+	tasksList = response.get("tasks");
+	if(tasksList.size() > 0)
+	{
+		for each  childTask in tasksList
+		{
+			allChildTasks.add(childTask);
+		}
+	}
+	pageInfo = response.get("page_info");
+	if(pageInfo.get("has_next_page") == false)
+	{
+		break;
+	}
+}
+isAllTaskHasCompl = true;
+closedStatusId = "";
+if(allChildTasks.size() > 0)
+{
+	for each  chil_rec in allChildTasks
+	{
+		childStatus = chil_rec.get("status");
+		if(childStatus.get("name") != "Closed")
+		{
+			isAllTaskHasCompl = false;
+		}
+		else if(closedStatusId == "")
+		{
+			closedStatusId = childStatus.get("id");
+		}
+	}
+}
+else
+{
+	// Do not close parent if no child tasks exist
+	isAllTaskHasCompl = false;
+}
+if(isAllTaskHasCompl == true && closedStatusId != "")
+{
+	statusMap = Map();
+	statusMap.put("id",closedStatusId);
+	updateMap = Map();
+	updateMap.put("status",statusMap);
+	headersMap = Map();
+	headersMap.put("Content-Type","application/json");
+	updateResponse = invokeurl
+	[
+		url :"https://projects.zoho.in/api/v3/portal/" + portalId + "/projects/" + projectId + "/tasks/" + parentTaskId
+		type :PATCH
+		body:updateMap.toString()
+		headers:headersMap
+		connection:"project_connection_1"
+	];
+	info "PARENT UPDATE RESPONSE:";
+	info updateResponse;
+}
+else
+{
+	info "Not all child tasks are closed.";
+}
+// sendmail
+// [
+// 	from :zoho.adminuserid
+// 	to :"sobaci2446@fulldiets.com"
+// 	subject :"2.1"
+// 	message :taskId
+// ]
+return "m";
