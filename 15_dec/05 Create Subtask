@@ -1,0 +1,147 @@
+portalId = "60072010791";
+// projectId = "484781000000151122";
+// taskId = "484781000000158269";
+// STEP 1: Fetch original task
+response = invokeurl
+[
+	url :"https://projects.zoho.in/api/v3/portal/" + portalId + "/projects/" + projectId + "/tasks/" + taskId
+	type :GET
+	connection:"project_connection_1"
+];
+// info response;
+// STEP 2: Prepare subtask details
+values_map = Map();
+values_map.put("name",response.get("name"));
+values_map.put("description",response.get("description"));
+values_map.put("start_date",response.get("start_date"));
+values_map.put("end_date",response.get("end_date"));
+values_map.put("priority",response.get("priority"));
+values_map.put("billing_type",response.get("billing_type"));
+values_map.put("created_manually",false);
+// STEP 3: Set parent task
+parental_info = Map();
+parental_info.put("parent_task_id",taskId);
+values_map.put("parental_info",parental_info);
+// STEP 4: Copy task owners
+// ------------------------------------
+original_owners = response.get("owners_and_work").get("owners");
+owners_list = List();
+return_resp = list();
+included_user_list = List();
+assigned_users_collection = Collection();
+for each  owner in original_owners
+{
+	if(owner.get("email") != "Unassigned User")
+	{
+		owner_map = Map();
+		owner_map.put("zpuid",owner.get("zpuid"));
+		// 		owner_map.put("work_values",owner.get("work_values"));
+		// Normalize work_values
+		work_value = owner.get("work_values");
+		// 		info "ORIGINAL WORK VALUE:";
+		// 		info work_value;
+		if(work_value == null || work_value.toString() == "" || work_value.toString() == "0")
+		{
+			work_value = "00:00";
+		}
+		else
+		{
+			work_value = work_value.toString();
+		}
+		owner_map.put("work_values",work_value);
+		owners_list.add(owner_map);
+		// STEP 5: Prepare owners and work
+		owners_and_work = Map();
+		owners_and_work.put("work_type","standard");
+		owners_and_work.put("unit","hours_per_day");
+		owners_and_work.put("copy_task_duration",false);
+		owners_and_work.put("refresh_business_hours",false);
+		owners_and_work.put("owners",owners_list);
+		values_map.put("owners_and_work",owners_and_work);
+		// STEP 6: Create subtask using V3 API
+		headers_map = Map();
+		headers_map.put("Content-Type","application/json");
+		subTaskResponse = invokeurl
+		[
+			url :"https://projects.zoho.in/api/v3/portal/" + portalId + "/projects/" + projectId + "/tasks"
+			type :POST
+			body:values_map.toString()
+			headers:headers_map
+			connection:"project_connection_1"
+		];
+		// 		info " Sub task resp -----------";
+		// 		info subTaskResponse;
+		assigned_users_collection.insert(owner.get("email"):subTaskResponse.get("id"));
+		included_user_list.add(owner.get("email"));
+		// info values_map;
+		// info subTaskResponse;
+		owners_list.clear();
+		owner_map.clear();
+		owners_and_work.clear();
+		return_resp.add(subTaskResponse);
+	}
+}
+up_map = Map();
+if(assigned_users_collection.size() > 0)
+{
+	up_map.put("store_assigned_user_data",assigned_users_collection.toString());
+}
+else
+{
+	up_map.put("store_assigned_user_data","{}");
+}
+headers_map = Map();
+headers_map.put("Content-Type","application/json");
+update_response = invokeurl
+[
+	url :"https://projects.zoho.in/api/v3/portal/" + portalId + "/projects/" + projectId + "/tasks/" + taskId
+	type :PATCH
+	body:up_map.toString()
+	headers:headers_map
+	connection:"project_connection_1"
+];
+info update_response;
+info "Patch resp " + update_response;
+present = true;
+for each  iter in included_user_list
+{
+	if(assigned_users_collection.containsKey(iter) == false)
+	{
+		present = false;
+		break;
+	}
+}
+if(present == true)
+{
+	// STEP 2: Create owners list
+	owners_list = List();
+	owner_map = Map();
+	owner_map.put("zpuid","445279000000068402");
+	owner_map.put("work_values","00:00");
+	owners_list.add(owner_map);
+	// STEP 3: Prepare owners_and_work
+	owners_and_work = Map();
+	owners_and_work.put("work_type","standard");
+	owners_and_work.put("unit","hours_per_day");
+	owners_and_work.put("copy_task_duration",false);
+	owners_and_work.put("refresh_business_hours",false);
+	owners_and_work.put("owners",owners_list);
+	// STEP 4: Prepare update payload
+	up_map = Map();
+	up_map.put("owners_and_work",owners_and_work);
+	// STEP 5: Update task
+	headers_map = Map();
+	headers_map.put("Content-Type","application/json");
+	update_response = invokeurl
+	[
+		url :"https://projects.zoho.in/api/v3/portal/" + portalId + "/projects/" + projectId + "/tasks/" + taskId
+		type :PATCH
+		body:up_map.toString()
+		headers:headers_map
+		connection:"project_connection_1"
+	];
+	info "UPDATE RESPONSE:";
+	info update_response;
+}
+return return_resp;
+// return "---------";
