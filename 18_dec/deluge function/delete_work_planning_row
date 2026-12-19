@@ -1,0 +1,100 @@
+map delete_work_planning_row(string record_id, string subform_row_id)
+{
+	result = Map();
+	if(record_id == null || record_id == "" || subform_row_id == null || subform_row_id == "")
+	{
+		result.put("success",false);
+		result.put("message","Missing record ID or subform row ID");
+		return result;
+	}
+	try 
+	{
+		// STEP 1: Fetch parent record
+		work_record = Work_planning_2[ID == record_id.toLong()];
+		if(work_record.ID == null)
+		{
+			result.put("success",false);
+			result.put("message","Parent record not found");
+			return result;
+		}
+		// STEP 2: Find selected row and prepare remaining rows
+		remaining_rows = List();
+		row_found = false;
+		for each  sub_rec in work_record.SubForm_Data1
+		{
+			if(sub_rec.ID.toString() == subform_row_id)
+			{
+				row_found = true;
+				info "ROW MARKED FOR DELETION: " + sub_rec.ID;
+			}
+			else
+			{
+				row_map = Map();
+				// IMPORTANT: Do not include subform row ID.
+				if(sub_rec.Main_Goal_Sub_Goal != null)
+				{
+					row_map.put("Main_Goal_Sub_Goal",sub_rec.Main_Goal_Sub_Goal.ID.toString());
+				}
+				if(sub_rec.Main_Goal_Sub_Goal1 != null)
+				{
+					row_map.put("Main_Goal_Sub_Goal1",sub_rec.Main_Goal_Sub_Goal1.ID.toString());
+				}
+				if(sub_rec.Projects != null)
+				{
+					row_map.put("Projects",sub_rec.Projects.ID.toString());
+				}
+				if(sub_rec.Task_List_name != null)
+				{
+					row_map.put("Task_List_name",sub_rec.Task_List_name.ID.toString());
+				}
+				if(sub_rec.Parent_Task != null)
+				{
+					row_map.put("Parent_Task",sub_rec.Parent_Task.ID.toString());
+				}
+				if(sub_rec.Child_task != null)
+				{
+					row_map.put("Child_task",sub_rec.Child_task.ID.toString());
+				}
+				row_map.put("Status",ifnull(sub_rec.Status,""));
+				row_map.put("Decimal",ifnull(sub_rec.Decimal,0));
+				row_map.put("Meeting_Attendance",ifnull(sub_rec.Meeting_Attendance,""));
+				remaining_rows.add(row_map);
+			}
+		}
+		if(row_found == false)
+		{
+			result.put("success",false);
+			result.put("message","Subform row not found");
+			return result;
+		}
+		info "REMAINING ROW COUNT:";
+		info remaining_rows.size();
+		// STEP 3: Update parent record
+		update_map = Map();
+		update_map.put("SubForm_Data1",remaining_rows);
+		update_resp = zoho.creator.updateRecord("cocktailartcompany","project-dashboard","Work_planning_2_Report",record_id.toLong(),update_map,Map(),"zoho_creator_connection2");
+		info "DELETE ROW UPDATE RESPONSE:";
+		info update_resp;
+		// STEP 4: Check response
+		if(update_resp != null && update_resp.get("code") != null && update_resp.get("code").toString() == "3000")
+		{
+			result.put("success",true);
+			result.put("message","Row deleted successfully");
+			result.put("record_id",record_id);
+			result.put("deleted_row_id",subform_row_id);
+		}
+		else
+		{
+			result.put("success",false);
+			result.put("message","Failed to update subform");
+			result.put("response",update_resp);
+		}
+	}	catch (e)
+	{
+		info "DELETE FUNCTION ERROR:";
+		info e;
+		result.put("success",false);
+		result.put("message",e.toString());
+	}
+	return result;
+}
