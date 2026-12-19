@@ -1,0 +1,24 @@
+map Zoho_Widget_Api_Call_3__Calculate_time(string mail_came, string date_, string task_id)
+{
+	response = Map();
+	total_hours = 0.0;
+	record_count = 0;
+	selected_date = date_.toDate("yyyy-MM-dd");
+	all_time_logs = Time_Logs[Log_User_Mailid == mail_came && Date_field == selected_date && task_id_in_20_digit == task_id];
+	for each  rec in all_time_logs
+	{
+		record_count = record_count + 1;
+		if(rec.Hours_For_Calculation != null)
+		{
+			total_hours = total_hours + rec.Hours_For_Calculation.toDecimal();
+		}
+	}
+	response.put("status","success");
+	response.put("mail_came",mail_came);
+	response.put("date_",date_);
+	response.put("selected_date",selected_date.toString("dd-MMM-yyyy"));
+	response.put("task_id",task_id);
+	response.put("total_hours",total_hours);
+	response.put("record_count",record_count);
+	return response;
+}
