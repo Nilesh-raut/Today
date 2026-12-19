@@ -1,0 +1,205 @@
+map fetch_tasks_for_project(string project_id, string creator_empl_id)
+{
+	// =====================================================
+	// 1. CONVERT INPUT PARAMETERS
+	// =====================================================
+	// project_id = Selected Creator Project record ID
+	// creator_empl_id = Selected employee's Creator Employee ID
+	project_id = project_id.toLong();
+	creator_empl_id = creator_empl_id.toLong();
+	// =====================================================
+	// 2. FETCH ALL TASK RECORDS FOR THE SELECTED PROJECT
+	// =====================================================
+	// Fetch all task records belonging to this project.
+	// Includes manual tasks, generated tasks, subtasks and Task Lists.
+	all_project_tasks = Task[Projects_Lookup == project_id.toLong()];
+	// =====================================================
+	// 3. PREPARE TASK LOOKUP AND GENERATED TASK COLLECTION
+	// =====================================================
+	// task_lookup:
+	// Key = Zoho Projects Task ID
+	// Value = Creator Task record ID
+	//
+	// generated_tasks:
+	// Contains generated tasks assigned to the selected employee.
+	task_lookup = Map();
+	generated_tasks = List();
+	for each  task_record in all_project_tasks
+	{
+		task_id = ifnull(task_record.Task_ID,"").toString();
+		if(task_id != "")
+		{
+			task_lookup.put(task_id,task_record.ID);
+		}
+		// Fetch only generated tasks assigned to this employee.
+		if(task_record.is_it_created_manually == false && task_record.is_it_taskList == false && task_record.Owner2 == creator_empl_id.toLong())
+		{
+			generated_tasks.add(task_record.ID);
+		}
+	}
+	// =====================================================
+	// 4. PREPARE TASK LISTS
+	// =====================================================
+	// Each Task List contains:
+	// Task_List_ID = Zoho Projects Task List ID
+	// Creator_Record_ID = Creator record ID
+	task_lists = List();
+	task_list_lookup = Map();
+	for each  task_record in all_project_tasks
+	{
+		if(task_record.is_it_taskList == true)
+		{
+			task_list_id = ifnull(task_record.Task_ID,"").toString();
+			if(task_list_id != "" && !task_list_lookup.containKey(task_list_id))
+			{
+				task_list_map = Map();
+				task_list_map.put("Task_List_ID",task_list_id);
+				task_list_map.put("Task_List_Name",task_record.Task_List_Name);
+				task_list_map.put("Creator_Record_ID",task_record.ID.toString());
+				task_lists.add(task_list_map);
+				task_list_lookup.put(task_list_id,true);
+			}
+		}
+	}
+	// =====================================================
+	// 5. PREPARE PARENT TASKS AND CHILD TASKS
+	// =====================================================
+	parents = List();
+	childrenByParent = Map();
+	parent_lookup = Map();
+	for each  generated_task in generated_tasks
+	{
+		// Fetch complete generated task record.
+		generated_task_record = Task[ID == generated_task.toLong()];
+		generated_task_id = ifnull(generated_task_record.Task_ID,"").toString();
+		// Original manual task ID.
+		source_task_id = ifnull(generated_task_record.Parent_Task_ID,"").toString();
+		// Find original manual task's Creator record ID.
+		source_task = task_lookup.get(source_task_id);
+		if(source_task != null)
+		{
+			// Fetch complete original manual task record.
+			source_task = Task[ID == source_task.toLong()];
+			source_parent_id = ifnull(source_task.Parent_Task_ID,"").toString();
+			// =================================================
+			// CASE 1: GENERATED TASK REPRESENTS TOP-LEVEL TASK
+			// =================================================
+			if(source_parent_id == "")
+			{
+				parent_id = generated_task_id;
+				parent_name = generated_task_record.Task_Name;
+				parent_task_list_id = ifnull(generated_task_record.Task_List_ID,"").toString();
+				// Creator record ID of generated parent.
+				parent_creator_record_id = generated_task_record.ID.toString();
+				// Add parent only once.
+				if(!parent_lookup.containKey(parent_id))
+				{
+					parent_map = Map();
+					parent_map.put("Task_ID",parent_id);
+					parent_map.put("Task_Name",parent_name);
+					parent_map.put("Task_List_ID",parent_task_list_id);
+					parent_map.put("Creator_Record_ID",parent_creator_record_id);
+					parent_map.put("Custom_Status",ifnull(generated_task_record.Custom_Status,""));
+					parents.add(parent_map);
+					parent_lookup.put(parent_id,true);
+					childrenByParent.put(parent_id,List());
+				}
+			}
+			else
+			{
+				// =============================================
+				// CASE 2: GENERATED TASK REPRESENTS SUBTASK
+				// =============================================
+				// Find original top-level manual task's Creator record ID.
+				root_task = task_lookup.get(source_parent_id);
+				if(root_task != null)
+				{
+					// Fetch complete original root task record.
+					root_task = Task[ID == root_task.toLong()];
+					root_task_id = ifnull(root_task.Task_ID,"").toString();
+					// =========================================
+					// 5.1 FIND GENERATED COUNTERPART OF ROOT TASK
+					// =========================================
+					generated_parent = null;
+					for each  possible_parent in generated_tasks
+					{
+						possible_parent_record = Task[ID == possible_parent.toLong()];
+						if(ifnull(possible_parent_record.Parent_Task_ID,"").toString() == root_task_id)
+						{
+							generated_parent = possible_parent_record;
+							break;
+						}
+					}
+					// =========================================
+					// 5.2 DECIDE WHICH TASK WILL BE THE PARENT
+					// =========================================
+					parent_status = "";
+					if(generated_parent != null)
+					{
+						// Use generated counterpart as parent.
+						parent_id = ifnull(generated_parent.Task_ID,"").toString();
+						parent_name = generated_parent.Task_Name;
+						parent_task_list_id = ifnull(generated_parent.Task_List_ID,"").toString();
+						parent_creator_record_id = generated_parent.ID.toString();
+						parent_status = ifnull(generated_parent.Custom_Status,"");
+					}
+					else
+					{
+						// Use original manual root task as parent.
+						parent_id = root_task_id;
+						parent_name = root_task.Task_Name;
+						parent_task_list_id = ifnull(root_task.Task_List_ID,"").toString();
+						parent_creator_record_id = root_task.ID.toString();
+						parent_status = ifnull(root_task.Custom_Status,"");
+					}
+					// =========================================
+					// 5.3 ADD PARENT ONLY ONCE
+					// =========================================
+					if(parent_id != "" && !parent_lookup.containKey(parent_id))
+					{
+						parent_map = Map();
+						parent_map.put("Task_ID",parent_id);
+						parent_map.put("Task_Name",parent_name);
+						parent_map.put("Task_List_ID",parent_task_list_id);
+						parent_map.put("Creator_Record_ID",parent_creator_record_id);
+						parent_map.put("Custom_Status",parent_status);
+						parents.add(parent_map);
+						parent_lookup.put(parent_id,true);
+						childrenByParent.put(parent_id,List());
+					}
+					// =========================================
+					// 5.4 ADD GENERATED CHILD UNDER ITS PARENT
+					// =========================================
+					if(parent_id != "" && generated_task_id != "")
+					{
+						child_list = childrenByParent.get(parent_id);
+						child_map = Map();
+						child_map.put("Task_ID",generated_task_id);
+						child_map.put("Task_Name",generated_task_record.Task_Name);
+						child_map.put("Creator_Record_ID",generated_task_record.ID.toString());
+						child_map.put("Custom_Status",ifnull(generated_task_record.Custom_Status,""));
+						child_list.add(child_map);
+						childrenByParent.put(parent_id,child_list);
+					}
+				}
+			}
+		}
+	}
+	// =====================================================
+	// 6. PREPARE FINAL RESPONSE
+	// =====================================================
+	result = Map();
+	result.put("project_id",project_id.toString());
+	// This is the Creator Project record ID used in Projects_Lookup.
+	result.put("Project_Creator_Record_ID",project_id.toString());
+	result.put("creator_empl_id",creator_empl_id.toString());
+	result.put("task_lists",task_lists);
+	result.put("parents",parents);
+	result.put("childrenByParent",childrenByParent);
+	// Return counts for verification.
+	result.put("total_task_lists",task_lists.size());
+	result.put("total_parents",parents.size());
+	result.put("total_generated_tasks",generated_tasks.size());
+	info result;
+	return result;
+}
