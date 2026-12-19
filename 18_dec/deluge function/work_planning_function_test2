@@ -1,0 +1,181 @@
+map work_planning_function_test2(string from_date, string To_Date)
+{
+	// --------------------------------
+	// 1. Convert dates
+	// --------------------------------
+	from_date_value = null;
+	to_date_value = null;
+	if(from_date != null && from_date != "")
+	{
+		from_date_value = from_date.toDate("yyyy-MM-dd");
+	}
+	if(To_Date != null && To_Date != "")
+	{
+		to_date_value = To_Date.toDate("yyyy-MM-dd");
+	}
+	response_map = Map();
+	// --------------------------------
+	// 2. Fetch all users ONCE
+	// --------------------------------
+	all_user = Users[ID != 0];
+	all_employees = Map();
+	user_id_to_name = Map();
+	for each  user_iter in all_user
+	{
+		map_v = Map();
+		map_v.put("Empl_name",user_iter.name);
+		map_v.put("email_id",user_iter.email1);
+		map_v.put("zpuid",user_iter.zpuid);
+		map_v.put("creator_empl_id",user_iter.ID.toString());
+		all_employees.put(user_iter.name,map_v);
+		// Direct employee ID mapping
+		user_id_to_name.put(user_iter.ID.toString(),user_iter.name);
+	}
+	// --------------------------------
+	// 3. FETCH MAIN GOALS AND SUB-GOALS
+	// --------------------------------
+	all_goal_records = Main_Goal_Sub_Goal[ID != 0];
+	// --------------------------------
+	// 3.1 FIRST PASS - MAIN GOALS
+	// --------------------------------
+	for each  goal_rec in all_goal_records
+	{
+		if(goal_rec.Wanna_Create_Main_Goal == "Main Goal")
+		{
+			for each  assigned_user in goal_rec.Assign_user
+			{
+				emp_id = assigned_user.ID.toString();
+				emp_name = user_id_to_name.get(emp_id);
+				if(emp_name != null)
+				{
+					emp_map = all_employees.get(emp_name);
+					goals_map = emp_map.get("goals");
+					if(goals_map == null)
+					{
+						goals_map = Map();
+					}
+					goal_detail = Map();
+					goal_detail.put("goal_id",goal_rec.ID.toString());
+					goal_detail.put("goal_name",goal_rec.Main_Goal_single_line);
+					goal_detail.put("sub_goals",List());
+					goals_map.put(goal_rec.ID.toString(),goal_detail);
+					emp_map.put("goals",goals_map);
+					all_employees.put(emp_name,emp_map);
+				}
+			}
+		}
+	}
+	// --------------------------------
+	// 3.2 SECOND PASS - SUB-GOALS
+	// --------------------------------
+	for each  sub_goal in all_goal_records
+	{
+		if(sub_goal.Wanna_Create_Main_Goal == "Sub Goal")
+		{
+			parent_goal = sub_goal.Main_Goal_lookup;
+			if(parent_goal != null)
+			{
+				parent_goal_id = sub_goal.Main_Goal_lookup.ID.toString();
+				for each  assigned_user in sub_goal.Assign_user
+				{
+					emp_id = assigned_user.ID.toString();
+					emp_name = user_id_to_name.get(emp_id);
+					if(emp_name != null)
+					{
+						emp_map = all_employees.get(emp_name);
+						goals_map = emp_map.get("goals");
+						if(goals_map == null)
+						{
+							goals_map = Map();
+						}
+						goal_detail = goals_map.get(parent_goal_id);
+						if(goal_detail == null)
+						{
+							goal_detail = Map();
+							goal_detail.put("goal_id",parent_goal_id);
+							goal_detail.put("goal_name",parent_goal.Main_Goal_single_line);
+							goal_detail.put("sub_goals",List());
+						}
+						sub_goal_list = goal_detail.get("sub_goals");
+						sub_goal_detail = Map();
+						sub_goal_detail.put("sub_goal_id",sub_goal.ID.toString());
+						sub_goal_detail.put("sub_goal_name",sub_goal.Sub_Goal1);
+						sub_goal_list.add(sub_goal_detail);
+						goal_detail.put("sub_goals",sub_goal_list);
+						goals_map.put(parent_goal_id,goal_detail);
+						emp_map.put("goals",goals_map);
+						all_employees.put(emp_name,emp_map);
+					}
+				}
+			}
+		}
+	}
+	// --------------------------------
+	// 3. Fetch all projects ONCE
+	// --------------------------------
+	all_projects = Projects[ID != 0  ];
+	// --------------------------------
+	// 4. Prepare day-wise user project map
+	// --------------------------------
+	day_wise_map = Map();
+	n = 7 - 1;
+	counter = "".leftpad(n).toList("");
+	day = 1;
+	selected_project = list();
+	for each  i in counter
+	{
+		day_key = "day_" + day;
+		current_day = from_date_value.addDay(day - 1);
+		// Create a fresh user map for each day
+		user_wise_project_map = Map();
+		// Initialize every user with Creator Employee ID
+		for each  each_emp in all_user
+		{
+			user_wise_project_map.put(each_emp.ID.toString(),List());
+		}
+		// --------------------------------
+		// 5. Check projects active on current day
+		// --------------------------------
+		for each  proj_ite in all_projects
+		{
+			if(proj_ite.Start_Date != null && proj_ite.End != null)
+			{
+				if(proj_ite.Start_Date <= current_day && current_day <= proj_ite.End)
+				{
+					// Find users assigned to this project
+					for each  assigned_user in proj_ite.assigned_user
+					{
+						creator_emp_id = assigned_user.ID.toString();
+						project_list = user_wise_project_map.get(creator_emp_id);
+						if(project_list != null)
+						{
+							// Prepare project details
+							project_detail = Map();
+							project_detail.put("project_name",proj_ite.Project);
+							project_detail.put("project_key",proj_ite.Project_Key);
+							project_detail.put("project_id",proj_ite.ID.toString());
+							// Add project details to assigned user
+							project_list.add(project_detail);
+							user_wise_project_map.put(creator_emp_id,project_list);
+							if(selected_project.contains(proj_ite.ID.toString()) == false)
+							{
+								selected_project.add(proj_ite.ID.toString());
+							}
+						}
+					}
+				}
+			}
+		}
+		day_wise_map.put(day_key,user_wise_project_map);
+		day = day + 1;
+	}
+	// --------------------------------
+	// 7. Prepare final response
+	// --------------------------------
+	response_map.put("all_empl",all_employees);
+	response_map.put("selected_proj",selected_project);
+	response_map.put("start_date",from_date);
+	response_map.put("end_date",To_Date);
+	response_map.put("day_wise_map",day_wise_map);
+	return response_map;
+}
