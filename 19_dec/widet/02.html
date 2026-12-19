@@ -1,0 +1,3199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Work Planning Widget</title>
+    <style>
+      :root {
+        --line: #dce5ef;
+        --head: #edf4fc;
+        --group: #e8f1fc;
+        --group-strong: #d9eaff;
+        --employee: #edf4ff;
+        --ink: #25364b;
+        --muted: #71849b;
+        --bg: #f5f8fc;
+        --blue: #1768ad;
+        --blue-dark: #123d70;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 18px;
+        background: var(--bg);
+        font-family: Arial, sans-serif;
+        color: var(--ink);
+      }
+      .app {
+        max-width: 1600px;
+        margin: auto;
+        background: #fff;
+        border: 1px solid #dce5f0;
+        border-radius: 12px;
+        box-shadow: 0 3px 14px rgba(23, 57, 91, 0.08);
+        overflow: hidden;
+      }
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 15px 18px;
+        background: linear-gradient(120deg, #123d70, #1768ad);
+        color: #fff;
+        flex-wrap: wrap;
+      }
+
+      /* Center search employee/project field */
+.toolbar {
+    position: relative;
+}
+
+#search {
+    position: absolute;
+    left: 45%;
+    transform: translateX(-50%);
+    width: 500px;
+    z-index: 5;
+}
+      .heading {
+        font-size: 17px;
+        font-weight: 700;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .sub {
+        font-size: 11px;
+        color: #d6e8ff;
+        margin-top: 4px;
+        padding-left: 32px;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .actions label {
+        font-size: 12px;
+        color: #e8f2ff !important;
+        font-weight: 600;
+      }
+      button {
+        border: 1px solid #cbdced;
+        background: #fff;
+        color: #24527d;
+        border-radius: 7px;
+        padding: 9px 12px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+        transition: 0.15s ease;
+      }
+      button.primary {
+        background: #1768ad;
+        color: #fff;
+        border-color: #1768ad;
+        box-shadow: 0 2px 5px rgba(18, 61, 112, 0.16);
+      }
+      button:hover {
+        filter: brightness(0.97);
+        box-shadow: 0 2px 7px rgba(23, 70, 112, 0.12);
+      }
+      input[type="date"],
+      input[type="search"] {
+        border: 1px solid #cbdced;
+        border-radius: 7px;
+        padding: 9px 10px;
+        font:
+          13px Arial,
+          sans-serif;
+        color: #24527d;
+        background: #f8fbff;
+        outline: none;
+      }
+      input[type="date"]:focus,
+      input[type="search"]:focus {
+        border-color: #2871b7;
+        box-shadow: 0 0 0 3px rgba(40, 113, 183, 0.12);
+      }
+      .table-wrap {
+        overflow: auto;
+        padding: 14px;
+      }
+      table {
+        border-collapse: separate;
+        border-spacing: 0;
+        width: 100%;
+        min-width: 2200px;
+        table-layout: fixed;
+        font-size: 13px;
+        background: #fff;
+        border: 1px solid #dce5ef;
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      th,
+      td {
+        border-right: 1px solid #dce5ef;
+        border-bottom: 1px solid #dce5ef;
+        padding: 8px 7px;
+        text-align: center;
+        vertical-align: middle;
+        height: 39px;
+      }
+      th:last-child,
+      td:last-child {
+        border-right: 0;
+      }
+      thead th {
+        font-weight: 700;
+        color: #183f6c;
+      }
+      thead tr:first-child th {
+        height: 42px;
+        background: #e8f1fc;
+        color: #183f6c;
+        padding: 13px 8px;
+      }
+      thead tr:nth-child(2) th {
+        background: #edf4fc;
+        color: #294b71;
+        height: 40px;
+        padding: 12px 7px;
+      }
+      thead tr:nth-child(3) th {
+        background: #f5f9fe;
+        color: #365b7e;
+        height: 35px;
+        font-size: 12px;
+      }
+      th.employee-head {
+        background: #edf4ff !important;
+      }
+      th.att-head {
+        background: #d9eaff !important;
+        color: #183f6c;
+      }
+      td.employee {
+        text-align: center;
+        font-weight: 600;
+        background: #edf4ff;
+        color: #194c80;
+        vertical-align: middle;
+      }
+      td.goal-cell {
+        background: #fff;
+        vertical-align: middle;
+      }
+      td.goal-cell input {
+        text-align: left;
+        min-height: 30px;
+        padding: 6px 8px;
+        border: 1px solid #cbdced;
+        border-radius: 6px;
+        background: #f8fbff;
+      }
+      td.sr {
+        width: 48px;
+        color: #59718b;
+        font-weight: 600;
+      }
+      td input,
+      td select {
+        width: 100%;
+        min-width: 0;
+        border: 1px solid transparent;
+        border-radius: 5px;
+        background: transparent;
+        padding: 6px 4px;
+        font:
+          13px Arial,
+          sans-serif;
+        color: inherit;
+        text-align: center;
+        outline: none;
+      }
+      td input:hover,
+      td select:hover {
+        background: #f8fbff;
+        border-color: #dce5ef;
+      }
+      td input:focus,
+      td select:focus {
+        background: #fff;
+        border-color: #2871b7;
+        box-shadow: 0 0 0 3px rgba(40, 113, 183, 0.12);
+      }
+      td select {
+        cursor: pointer;
+      }
+      td.time input {
+        max-width: 64px;
+      }
+      td.att select {
+        font-weight: 600;
+      }
+      tbody tr:nth-child(even) td:not(.employee):not(.goal-cell) {
+        background: #f7faff;
+      }
+      tbody tr:hover td {
+        background-color: #eaf3ff !important;
+      }
+      tfoot td {
+        font-weight: 700;
+        background: #f0f5fb;
+        color: #245f98;
+        height: 43px;
+      }
+      .small-note {
+        padding: 0 16px 14px;
+        color: #71849b;
+        font-size: 12px;
+      }
+      @media (max-width: 700px) {
+        #search {
+    position: static;
+    transform: none;
+    width: 100%;
+}
+        body {
+          padding: 8px;
+        }
+        .toolbar {
+          padding: 12px;
+        }
+        .heading {
+          font-size: 16px;
+        }
+        .actions {
+          width: 100%;
+        }
+      }
+
+      /* Split layout: identity/goals stay fixed; only weekday columns scroll */
+      html,
+      body {
+        max-width: 100%;
+        overflow-x: hidden !important;
+      }
+      body {
+        width: 100%;
+      }
+      .app {
+        width: 100%;
+        max-width: 100%;
+        overflow: hidden !important;
+      }
+      .planning-split {
+        display: flex;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        padding: 14px;
+        overflow: hidden !important;
+        align-items: stretch;
+      }
+      .fixed-panel {
+        flex: 0 0 513px;
+        width: 513px;
+        min-width: 513px;
+        overflow: hidden;
+        background: #fff;
+        border: 1px solid #dce5ef;
+        border-right: 0;
+        border-radius: 8px 0 0 8px;
+        position: relative;
+        z-index: 2;
+      }
+      .days-panel {
+        flex: 1 1 0;
+        width: 0;
+        min-width: 0;
+        max-width: 100%;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        overscroll-behavior-x: contain;
+        background: #fff;
+        border: 1px solid #dce5ef;
+        border-left: 0;
+        border-radius: 0 8px 8px 0;
+        scrollbar-width: thin;
+        scrollbar-color: #849db5 #edf3f9;
+      }
+      #fixedTable,
+      #daysTable {
+        border-collapse: separate;
+        border-spacing: 0;
+        table-layout: fixed;
+        font-size: 13px;
+        background: #fff;
+        border: 0;
+        border-radius: 0;
+        margin: 0;
+        min-width: 0 !important;
+        max-width: none;
+      }
+      #fixedTable {
+        width: 513px !important;
+        min-width: 513px !important;
+      }
+      #daysTable {
+        width: 10360px !important;
+        min-width: 10360px !important;
+      }
+      #fixedTable th,
+      #fixedTable td,
+      #daysTable th,
+      #daysTable td {
+        border-right: 1px solid #dce5ef;
+        border-bottom: 1px solid #dce5ef;
+        padding: 8px 7px;
+        text-align: center;
+        vertical-align: middle;
+        height: 39px;
+      }
+      #fixedTable th:last-child,
+      #fixedTable td:last-child,
+      #daysTable th:last-child,
+      #daysTable td:last-child {
+        border-right: 0;
+      }
+      #fixedTable thead th,
+      #daysTable thead th {
+        font-weight: 700;
+        color: #183f6c;
+        white-space: normal;
+      }
+      #fixedTable thead tr:nth-child(1) {
+        height: 42px;
+      }
+      #fixedTable thead tr:nth-child(2) {
+        height: 40px;
+      }
+      #fixedTable thead tr:nth-child(3) {
+        height: 35px;
+      }
+      #fixedTable thead tr:first-child th,
+      #daysTable thead tr:first-child th {
+        height: 42px;
+        background: #e8f1fc;
+        color: #183f6c;
+        padding: 13px 8px;
+      }
+      #fixedTable thead tr:nth-child(2) th,
+      #daysTable thead tr:nth-child(2) th {
+        background: #edf4fc;
+        color: #294b71;
+        height: 40px;
+        padding: 12px 7px;
+      }
+      #fixedTable thead tr:nth-child(3) th,
+      #daysTable thead tr:nth-child(3) th {
+        background: #f5f9fe;
+        color: #365b7e;
+        height: 35px;
+        font-size: 12px;
+      }
+      #fixedTable th.employee-head {
+        background: #edf4ff !important;
+      }
+      #daysTable th.att-head {
+        background: #d9eaff !important;
+        color: #183f6c;
+      }
+      #fixedTable td.employee {
+        text-align: center;
+        font-weight: 600;
+        background: #edf4ff;
+        color: #194c80;
+        vertical-align: middle;
+      }
+      #fixedTable td.goal-cell {
+        background: #fff;
+        vertical-align: middle;
+      }
+      #fixedRows tr,
+      #daysRows tr {
+        height: 104px;
+      }
+      #fixedRows td,
+      #daysRows td {
+        height: 104px !important;
+      }
+      #fixedTable td.goal-cell {
+        text-align: left;
+        vertical-align: middle;
+        padding: 8px 9px;
+      }
+      #fixedTable .goal-text {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.35;
+        min-width: 0;
+        color: #34465b;
+        font-size: 12px;
+      }
+      #fixedTable td.employee {
+        font-weight: 700;
+      }
+
+      #fixedTable td.goal-cell input {
+        text-align: left;
+        min-height: 30px;
+        padding: 6px 8px;
+        border: 1px solid #cbdced;
+        border-radius: 6px;
+        background: #f8fbff;
+      }
+      #fixedTable td.sr {
+        color: #59718b;
+        font-weight: 600;
+        background: #f7faff;
+      }
+      #fixedTable input,
+      #daysTable input,
+      #fixedTable select,
+      #daysTable select {
+        width: 100%;
+        min-width: 0;
+        border: 1px solid transparent;
+        border-radius: 5px;
+        background: transparent;
+        padding: 6px 4px;
+        font:
+          13px Arial,
+          sans-serif;
+        color: inherit;
+        text-align: center;
+        outline: none;
+      }
+      #fixedTable input:hover,
+      #daysTable input:hover,
+      #fixedTable select:hover,
+      #daysTable select:hover {
+        background: #f8fbff;
+        border-color: #dce5ef;
+      }
+      #fixedTable input:focus,
+      #daysTable input:focus,
+      #fixedTable select:focus,
+      #daysTable select:focus {
+        background: #fff;
+        border-color: #2871b7;
+        box-shadow: 0 0 0 3px rgba(40, 113, 183, 0.12);
+      }
+      #daysTable td.time input {
+        max-width: 64px;
+      }
+      #daysTable select.project-dropdown,
+      #daysTable select.task-dropdown {
+        width: 100%;
+        min-width: 0;
+        font-size: 13px;
+        padding-left: 6px;
+        padding-right: 6px;
+      }
+      #daysTable td.att select {
+        font-weight: 600;
+      }
+      #fixedRows tr:nth-child(even) td,
+      #daysRows tr:nth-child(even) td {
+        background: #f7faff;
+      }
+      #fixedRows tr:hover td,
+      #daysRows tr:hover td {
+        background: #eaf3ff !important;
+      }
+      #fixedTable tfoot td,
+      #daysTable tfoot td {
+        font-weight: 700;
+        background: #f0f5fb;
+        color: #245f98;
+        height: 43px;
+        white-space: nowrap;
+      }
+      #fixedTable tfoot td {
+        text-align: right;
+      }
+      .days-panel::-webkit-scrollbar {
+        height: 11px;
+      }
+      .days-panel::-webkit-scrollbar-track {
+        background: #edf3f9;
+        border-radius: 10px;
+      }
+      .days-panel::-webkit-scrollbar-thumb {
+        background: #849db5;
+        border-radius: 10px;
+        border: 2px solid #edf3f9;
+      }
+
+      /* Multiple task rows inside each day */
+      .day-task-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+      .day-task-item {
+        min-height: 38px;
+        display: flex;
+        align-items: center;
+        padding: 3px 0;
+        border-bottom: 1px dashed #dce5ef;
+      }
+      .day-task-item:last-child {
+        border-bottom: 0;
+      }
+      .project-cell {
+        position: relative;
+      }
+      .day-add-wrap {
+        position: absolute;
+        top: 5px;
+        right: 6px;
+        z-index: 3;
+        padding: 0;
+      }
+      .day-add-btn {
+        width: 22px !important;
+        height: 22px;
+        min-width: 22px !important;
+        border: 1px solid #1768ad !important;
+        border-radius: 50% !important;
+        background: #1768ad !important;
+        color: #fff !important;
+        font-size: 15px !important;
+        line-height: 20px !important;
+        padding: 0 !important;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .day-add-btn:hover {
+        background: #123d70 !important;
+      }
+      .project-task-item {
+        position: relative;
+        gap: 3px;
+      }
+      .project-task-item select {
+        flex: 1;
+        min-width: 0;
+      }
+      .day-delete-btn {
+        flex: 0 0 19px;
+        width: 19px !important;
+        height: 19px;
+        min-width: 19px !important;
+        padding: 0 !important;
+        border: 1px solid #e2a1a1 !important;
+        border-radius: 50% !important;
+        background: #fff5f5 !important;
+        color: #c0392b !important;
+        font-size: 15px !important;
+        font-weight: 700 !important;
+        line-height: 16px !important;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+      .day-delete-btn:hover {
+        background: #ffe5e5 !important;
+        border-color: #cf7777 !important;
+      }
+      select.task-loading {
+        color: #71849b !important;
+        background-image: none !important;
+      }
+
+      /* Constrain dropdowns so long names don't overflow */
+      #daysTable select.project-dropdown,
+      #daysTable select.task-dropdown,
+      #daysTable select.task-list-dropdown,
+      #daysTable select.parent-task-dropdown,
+      #daysTable select.child-task-dropdown {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .day-task-item {
+        overflow: hidden;
+        max-width: 100%;
+      }
+      .day-task-stack {
+        overflow: hidden;
+        max-width: 100%;
+      }
+      .project-task-item {
+        display: flex;
+        overflow: hidden;
+        max-width: 100%;
+      }
+      .project-task-item select {
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: calc(100% - 24px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* Attendance color coding */
+      select.attendance-present {
+        color: #1a7a2e !important;
+        background-color: #e6f9ec !important;
+        border-color: #7bc890 !important;
+      }
+      select.attendance-absent {
+        color: #c0392b !important;
+        background-color: #fef0ef !important;
+        border-color: #e2a1a1 !important;
+      }
+      select.attendance-halfday {
+        color: #b7791f !important;
+        background-color: #fefce8 !important;
+        border-color: #d4b74d !important;
+      }
+      .daily-attendance { min-height: 38px; justify-content: center; align-items: center; gap: 7px; }
+      .daily-attendance select { width: 100%; min-width: 0; flex: 1 1 auto; font-weight: 600; }
+      .attendance-save-btn {
+        flex: 0 0 30px;
+        width: 30px !important;
+        min-width: 30px !important;
+        height: 30px;
+        padding: 0 !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #1768ad !important;
+        border-radius: 7px !important;
+        background: #1768ad !important;
+        color: #fff !important;
+        font-size: 16px !important;
+        line-height: 1;
+      }
+      .attendance-save-btn:hover { background: #123d70 !important; }
+      .attendance-save-btn:disabled { opacity: .55; cursor: wait; }
+
+      @media (max-width: 700px) {
+        body {
+          padding: 8px;
+        }
+        .planning-split {
+          padding: 8px;
+        }
+        .fixed-panel {
+          flex-basis: 420px;
+          width: 420px;
+          min-width: 420px;
+        }
+        #fixedTable {
+          width: 420px !important;
+          min-width: 420px !important;
+        }
+        #daysTable {
+          width: 10360px !important;
+          min-width: 10360px !important;
+        }
+      }
+
+      /* Full-screen processing loader */
+      .page-loader {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 999999;
+        background: rgba(245, 248, 252, 0.76);
+        backdrop-filter: blur(2px);
+        align-items: center;
+        justify-content: center;
+      }
+      .page-loader.active {
+        display: flex;
+      }
+      .loader-content {
+        min-width: 230px;
+        padding: 26px 34px;
+        border: 1px solid #dce5ef;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 8px 30px rgba(18, 61, 112, 0.18);
+        text-align: center;
+        color: #1768ad;
+        font-weight: 700;
+      }
+      .loader-spinner {
+        width: 42px;
+        height: 42px;
+        margin: 0 auto 15px;
+        border: 4px solid #dce5ef;
+        border-top-color: #1768ad;
+        border-radius: 50%;
+        animation: workPlanningSpin 0.75s linear infinite;
+      }
+      .loader-content small {
+        display: block;
+        margin-top: 8px;
+        color: #71849b;
+        font-size: 12px;
+        font-weight: 400;
+      }
+      @keyframes workPlanningSpin {
+        to {
+          transform: rotate(360deg);
+        }
+
+
+
+        
+      }
+
+    </style>
+    <script src="https://static.zohocdn.com/creator/widgets/version/2.0/widgetsdk-min.js"></script>
+      </head>
+  <body>
+    <div class="app">
+      <div class="toolbar">
+        <div>
+          <div class="heading">Work Planning</div>
+       
+        </div>
+        <div class="actions">
+          <label style="font-size: 12px; color: #475467">Select date</label>
+          <input type="date" id="startDate" />
+          <button id="prev">‹ Previous week</button
+          ><button id="next">Next week ›</button>
+          <input
+            type="search"
+            id="search"
+            placeholder="Search employee "
+          />
+
+        </div>
+      </div>
+      <div class="planning-split">
+        <div class="fixed-panel">
+          <table id="fixedTable">
+            <colgroup>
+              <col style="width: 48px" />
+              <col style="width: 145px" />
+              <col style="width: 160px" />
+              <col style="width: 160px" />
+            </colgroup>
+            <thead id="fixedHead"></thead>
+            <tbody id="fixedRows"></tbody>
+            <tfoot id="fixedFoot"></tfoot>
+          </table>
+        </div>
+        <div class="days-panel" id="daysPanel">
+          <table id="daysTable">
+            <colgroup id="dayColumns"></colgroup>
+            <thead id="daysHead"></thead>
+            <tbody id="daysRows"></tbody>
+            <tfoot id="daysFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+      <div class="small-note">
+        
+      </div>
+
+      <div
+        id="pageLoader"
+        class="page-loader"
+        aria-live="polite"
+        aria-busy="true"
+      >
+        <div class="loader-content">
+          <div class="loader-spinner"></div>
+          <div id="loaderMessage">Updating Work Planning...</div>
+          <small>Please wait...</small>
+        </div>
+      </div>
+    </div>
+    <script>
+      const statuses = [
+        "Not Started",
+        "In Progress",
+        "Done",
+        "Canceled",
+        "On Hold",
+      ];
+      const attendance = [
+        "Present for Day",
+        "Present for Meeting",
+        "Absent for Day",
+        "Absent for Meeting",
+        "Work on Holiday",
+        "Approved Leave",
+        "Half Day",
+      ];
+      const dayNames = [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+      ];
+      const fields = [
+        "project",
+        "taskList",
+        "parent",
+        "child",
+        "status",
+        "time",
+        "attendance",
+      ];
+      let records = [];
+      let employeeData = null;
+      // Scroll to today only on the first page render, not after every interaction.
+      let hasAutoScrolledToToday = false;
+
+      // ============================================
+      // TASK CACHE: stores fetched tasks per project
+      // Key: projectId, Value: { parents: [...], childrenByParent: { parentTaskId: [...] } }
+      // ============================================
+      const taskCache = {};
+
+      // Task data is employee-specific because the custom function filters
+      // generated tasks by creator_empl_id. Keep each employee/project pair separate.
+      function getTaskCacheKey(projectId, employeeId) {
+        return String(employeeId || "") + "::" + String(projectId || "");
+      }
+      // Print the task list only once for each employee + project combination.
+      const printedTaskPairs = {};
+
+      // ============================================
+      // SAVED RECORD TRACKING
+      // Key: "creatorEmployeeId_YYYY-MM-DD"
+      // Value: Creator record ID of the Work_planning_2 record
+      // ============================================
+      const savedRecordIds = {};
+
+      // Replace this value with the Public Key generated for the
+      // delete_work_planning_row Custom API in Zoho Creator.
+      const DELETE_WORK_PLANNING_ROW_PUBLIC_KEY = "1QtJZK7vGeqOYCg1eDrEu57uW";
+
+      function createEmptyTask(projectOptions) {
+        return {
+          // These IDs are populated only for rows already saved in Creator.
+          // Newly added rows remain local until save_work_planning_data runs.
+          workPlanningRecordId: "",
+          subformRowId: "",
+          project: "",
+          projectOptions: projectOptions || [],
+          taskList: "",
+          taskListZohoId: "",
+          taskListCreatorRecordId: "",
+          parent: "",
+          parentRecordId: "",
+          child: "",
+          childRecordId: "",
+          status: "Not Started",
+          time: "",
+          attendance: "",
+          timeLogTaskId: "",
+        };
+      }
+
+      const $ = (id) => document.getElementById(id);
+
+      // Keep a counter so nested async operations do not hide the loader too early.
+      let pageLoaderCount = 0;
+
+      function showPageLoader(message) {
+        pageLoaderCount++;
+        $("loaderMessage").textContent = message || "Updating Work Planning...";
+        $("pageLoader").classList.add("active");
+      }
+
+      function hidePageLoader() {
+        pageLoaderCount = Math.max(0, pageLoaderCount - 1);
+        if (pageLoaderCount === 0) {
+          $("pageLoader").classList.remove("active");
+        }
+      }
+
+      // Delete a saved subform row in Creator first, then remove it from the UI.
+      // The custom API is deliberately invoked with GET and receives both IDs.
+      async function deleteTaskRow(recordIndex, dayIndex, taskIndex) {
+        const day = records[recordIndex] && records[recordIndex].days
+          ? records[recordIndex].days[dayIndex]
+          : null;
+        if (!day || !Array.isArray(day.tasks)) return;
+        if (taskIndex <= 0 || taskIndex >= day.tasks.length) return;
+
+        const task = day.tasks[taskIndex];
+        const parentRecordId = String(task.workPlanningRecordId || "");
+        const subformRowId = String(task.subformRowId || "");
+
+        // Unsaved rows have no Creator subform row ID; remove them locally.
+        if (!parentRecordId || !subformRowId) {
+          day.tasks.splice(taskIndex, 1);
+          render();
+          updateTotals();
+          return;
+        }
+
+        if (!DELETE_WORK_PLANNING_ROW_PUBLIC_KEY ||
+            DELETE_WORK_PLANNING_ROW_PUBLIC_KEY === "PASTE_DELETE_API_PUBLIC_KEY_HERE") {
+          alert("Please add the Public Key for delete_work_planning_row before deleting saved rows.");
+          return;
+        }
+
+        showPageLoader("Deleting saved task row...");
+        await nextBrowserPaint();
+        try {
+          const config = {
+            api_name: "delete_work_planning_row",
+            workspace_name: "cocktailartcompany",
+            http_method: "GET",
+            public_key: DELETE_WORK_PLANNING_ROW_PUBLIC_KEY,
+            query_params:
+              "record_id=" + encodeURIComponent(parentRecordId) +
+              "&subform_row_id=" + encodeURIComponent(subformRowId)
+          };
+
+          console.log("DELETE SUBFORM ROW REQUEST:", config);
+          let response = await ZOHO.CREATOR.DATA.invokeCustomApi(config);
+          console.log("DELETE SUBFORM ROW RESPONSE:", response);
+
+          let parsed = response;
+          if (typeof parsed === "string") {
+            try {
+              parsed = JSON.parse(parsed);
+            } catch (parseError) {
+              throw new Error("Delete API returned a non-JSON response: " + parsed);
+            }
+          }
+          if (parsed && parsed.data && parsed.success == null) parsed = parsed.data;
+          if (parsed && parsed.result && parsed.success == null) parsed = parsed.result;
+
+          if (!parsed || parsed.success !== true) {
+            throw new Error((parsed && (parsed.message || parsed.error)) || "Creator did not confirm row deletion.");
+          }
+
+          // Only update the widget after the backend confirms deletion.
+          const currentDay = records[recordIndex] && records[recordIndex].days
+            ? records[recordIndex].days[dayIndex]
+            : null;
+          if (currentDay && Array.isArray(currentDay.tasks) && currentDay.tasks[taskIndex] === task) {
+            currentDay.tasks.splice(taskIndex, 1);
+          }
+          render();
+          updateTotals();
+          console.log("SUBFORM ROW DELETED:", { record_id: parentRecordId, subform_row_id: subformRowId });
+        } catch (error) {
+          console.error("DELETE SUBFORM ROW ERROR:", error);
+          alert("Could not delete this saved row from Creator. The row is still displayed. " + (error.message || error));
+        } finally {
+          hidePageLoader();
+        }
+      }
+
+      // Allow the browser to paint the loader before heavy synchronous rendering starts.
+      function nextBrowserPaint() {
+        return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+      }
+      function dateString(date) {
+        const y = date.getFullYear(),
+          m = String(date.getMonth() + 1).padStart(2, "0"),
+          d = String(date.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+      function addDays(date, n) {
+        let d = new Date(date + "T12:00:00");
+        d.setDate(d.getDate() + n);
+        return dateString(d);
+      }
+      function mondayOf(date) {
+        let d = new Date(date + "T12:00:00");
+        d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+        return dateString(d);
+      }
+      // Universal selected-week date range: Monday through Sunday.
+      // All Work Planning and Time Calculation APIs use this same range.
+      function getSelectedWeekDateRange() {
+        const selectedDate = $("startDate").value;
+        const fromDate = mondayOf(selectedDate);
+        const toDate = addDays(fromDate, 6);
+        return { fromDate: fromDate, toDate: toDate };
+      }
+      function dayDate(index) {
+        return new Date(
+          addDays(mondayOf($("startDate").value), index) + "T12:00:00",
+        );
+      }
+      function escapeHTML(value) {
+        return String(value ?? "").replace(
+          /[&<>"']/g,
+          (ch) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[ch],
+        );
+      }
+      // Convert "YYYY-MM-DD" to "dd-MMM-yyyy" for Zoho Creator API
+      function formatDateForZoho(dateStr) {
+        const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+        const d = new Date(dateStr + "T12:00:00");
+        return String(d.getDate()).padStart(2,"0") + "-" + months[d.getMonth()] + "-" + d.getFullYear();
+      }
+
+      // Parse Zoho date string back to "YYYY-MM-DD"
+      function parseZohoDate(zohoDate) {
+        if (!zohoDate) return "";
+        // Zoho might return "08-Dec-2026" or "2026-12-08" or other formats
+        const months = {"Jan":"01","Feb":"02","Mar":"03","Apr":"04","May":"05","Jun":"06",
+                        "Jul":"07","Aug":"08","Sep":"09","Oct":"10","Nov":"11","Dec":"12"};
+        // Try dd-MMM-yyyy
+        var match = String(zohoDate).match(/^(\d{1,2})-(\w{3})-(\d{4})$/);
+        if (match) {
+          return match[3] + "-" + months[match[2]] + "-" + String(match[1]).padStart(2,"0");
+        }
+        // Try yyyy-MM-dd already
+        if (/^\d{4}-\d{2}-\d{2}$/.test(zohoDate)) return zohoDate;
+        // Fallback: try Date parse
+        var d = new Date(zohoDate);
+        if (!isNaN(d.getTime())) return dateString(d);
+        return "";
+      }
+
+      // Get the day index (0=Mon, 1=Tue... 5=Sat) for a date relative to current week
+      function getDayIndexForDate(recordDate) {
+        var monday = mondayOf($("startDate").value);
+        var mondayTime = new Date(monday + "T12:00:00").getTime();
+        var recordTime = new Date(recordDate + "T12:00:00").getTime();
+        var diff = Math.round((recordTime - mondayTime) / (24 * 60 * 60 * 1000));
+        if (diff >= 0 && diff <= 6) return diff;
+        return -1; // Not in this week's Mon-Sat range
+      }
+
+      function cellInput(value, placeholder) {
+        return `<input type="text" value="${escapeHTML(value)}" placeholder="${escapeHTML(placeholder)}">`;
+      }
+      function selectHTML(options, selected, className) {
+        var extraClass = "";
+        if (className === "attendance" && selected) {
+          var lcVal = String(selected).toLowerCase();
+          if (lcVal === "present") extraClass = " attendance-present";
+          else if (lcVal === "absent") extraClass = " attendance-absent";
+          else if (lcVal === "half day" || lcVal === "halfday" || lcVal === "half-day") extraClass = " attendance-halfday";
+        }
+        return (
+          `<select class="${escapeHTML(className)}${extraClass}">` +
+          options
+            .map((option) => {
+              const value = option || "";
+              return `<option value="${escapeHTML(value)}" ${value === selected ? "selected" : ""}>${escapeHTML(value || "— Select —")}</option>`;
+            })
+            .join("") +
+          `</select>`
+        );
+      }
+
+      // Status dropdown: keep the existing choices and include a Custom_Status
+      // value from Zoho if it is not already in the standard list.
+      function statusSelectHTML(selectedStatus) {
+        const selected = String(selectedStatus || "");
+        const options = ["", ...statuses];
+        if (selected && !options.includes(selected)) options.push(selected);
+        // Status is populated automatically from the selected Projects task.
+        // Keep it visible, but prevent manual editing in the widget.
+        return selectHTML(options, selected, "status")
+          .replace("<select ", '<select disabled title="Status is read-only and comes from Zoho Projects" ');
+      }
+
+      function getTaskStatus(taskRecord) {
+        return taskRecord && taskRecord.Custom_Status != null
+          ? String(taskRecord.Custom_Status)
+          : "";
+      }
+
+      // Truncate text for dropdown options to prevent overflow
+      function truncateText(text, maxLen) {
+        if (!text) return text;
+        maxLen = maxLen || 28;
+        return text.length > maxLen ? text.substring(0, maxLen) + "…" : text;
+      }
+
+      function projectSelectHTML(projects, selectedProjectId) {
+        projects = projects || [];
+
+        return `<select class="project-dropdown" title="${escapeHTML((projects.find(function(p) { return String(p.project_id) === String(selectedProjectId); }) || {}).project_name || '')}">
+    <option value="">— Select Project —</option>
+    ${projects
+      .map(function (project) {
+        return `<option value="${escapeHTML(project.project_id)}"
+        title="${escapeHTML(project.project_name)}"
+        ${String(project.project_id) === String(selectedProjectId) ? "selected" : ""}>
+        ${escapeHTML(truncateText(project.project_name))}
+      </option>`;
+      })
+      .join("")}
+  </select>`;
+      }
+
+      // ============================================
+      // TASK DROPDOWN HTML BUILDERS
+      // ============================================
+
+      // Parent Task dropdown — shows unique parent tasks fetched separately
+      function parentTaskSelectHTML(parentTasks, selectedParentTaskId) {
+        parentTasks = parentTasks || [];
+        return `<select class="task-dropdown parent-task-dropdown" title="${escapeHTML((parentTasks.find(function(t) { return String(t.Task_ID) === String(selectedParentTaskId); }) || {}).Task_Name || '')}">
+    <option value="">— Select Parent Task —</option>
+    ${parentTasks
+      .map(function (task) {
+        return `<option value="${escapeHTML(task.Task_ID)}"
+        title="${escapeHTML(task.Task_Name)}"
+        ${String(task.Task_ID) === String(selectedParentTaskId) ? "selected" : ""}>
+        ${escapeHTML(truncateText(task.Task_Name))}
+      </option>`;
+      })
+      .join("")}
+  </select>`;
+      }
+
+      // Task Lists are returned separately in parsed.task_lists.
+      function getTaskListOptions(projectCache) {
+        if (!projectCache) return [];
+        return (projectCache.taskLists || []).map(function (item) {
+          return {
+            id: String(item.Creator_Record_ID || ""),
+            zohoId: String(item.Task_List_ID || ""),
+            name: String(item.Task_List_Name || "")
+          };
+        }).filter(function (item) { return item.id !== "" && item.name !== ""; });
+      }
+
+      function taskListSelectHTML(options, selected) {
+        return `<select class="task-list-dropdown" title="${escapeHTML(((options || []).find(function(it) { return String(it.id) === String(selected || ""); }) || {}).name || '')}">
+          <option value="">— Select Task List —</option>
+          ${(options || []).map(function (item) {
+            return `<option value="${escapeHTML(item.id)}" title="${escapeHTML(item.name)}" ${String(item.id) === String(selected || "") ? "selected" : ""}>${escapeHTML(truncateText(item.name))}</option>`;
+          }).join("")}
+        </select>`;
+      }
+
+      // Child Task dropdown — shows child tasks under the selected parent
+      function childTaskSelectHTML(childTasks, selectedChildTaskId) {
+        childTasks = childTasks || [];
+        return `<select class="task-dropdown child-task-dropdown" title="${escapeHTML((childTasks.find(function(t) { return String(t.Task_ID) === String(selectedChildTaskId); }) || {}).Task_Name || '')}">
+    <option value="">— Select Child Task —</option>
+    ${childTasks
+      .map(function (task) {
+        return `<option value="${escapeHTML(task.Task_ID)}"
+        title="${escapeHTML(task.Task_Name)}"
+        ${String(task.Task_ID) === String(selectedChildTaskId) ? "selected" : ""}>
+        ${escapeHTML(truncateText(task.Task_Name))}
+      </option>`;
+      })
+      .join("")}
+  </select>`;
+      }
+
+      function formatDate(date) {
+        return date.toLocaleDateString(undefined, {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        });
+      }
+      function setWeekDate() {
+        $("startDate").value = mondayOf($("startDate").value);
+        render();
+      }
+
+      function buildTableStructure() {
+        $("fixedHead").innerHTML =
+          '<tr style="height:42px"><th rowspan="3">Sr No</th><th rowspan="3" class="employee-head">Employee Name</th><th rowspan="3">Goal Name</th><th rowspan="3">Sub-Goal</th></tr><tr style="height:40px"></tr><tr style="height:35px"></tr>';
+
+        let top = "<tr>";
+        for (let i = 0; i < 7; i++) {
+          top += `<th colspan="7">${dayNames[i]} · ${formatDate(dayDate(i))}</th>`;
+        }
+        top += "</tr><tr>";
+        for (let i = 0; i < 7; i++) {
+          top +=
+            '<th colspan="4">Date</th><th rowspan="2">Status</th><th rowspan="2">Time Log</th><th rowspan="2" class="att-head">Daily Attendance</th>';
+        }
+        top += "</tr><tr>";
+        for (let i = 0; i < 7; i++) {
+          top += "<th>Project</th><th>KV</th><th>Tasks</th><th>Sub Task</th>";
+        }
+        top += "</tr>";
+        $("daysHead").innerHTML = top;
+
+        let cols = "";
+        for (let i = 0; i < 7; i++) {
+          cols +=
+            '<col style="width:340px"><col style="width:210px"><col style="width:240px"><col style="width:220px"><col style="width:150px"><col style="width:120px"><col style="width:200px">';
+        }
+        $("dayColumns").innerHTML = cols;
+      }
+
+      // Fast path: append a task row only to the selected employee/day.
+      // Avoid rebuilding every employee and every week's dropdown on a + click.
+      function appendTaskRowFast(recordIndex, dayIndex) {
+        const record = records[recordIndex];
+        const day = record && record.days ? record.days[dayIndex] : null;
+        if (!day) return;
+
+        if (!Array.isArray(day.tasks)) {
+          day.tasks = [createEmptyTask(day.projectOptions || [])];
+        }
+        const taskIndex = day.tasks.length;
+        const task = createEmptyTask(day.projectOptions || []);
+        day.tasks.push(task);
+
+        const row = document.querySelector(
+          `#daysRows tr[data-index="${recordIndex}"]`
+        );
+        if (!row) {
+          // Fallback only if the row is not currently rendered (e.g. filtered).
+          render();
+          return;
+        }
+
+        const cells = row.querySelectorAll("td");
+        const cellOffset = dayIndex * 7;
+        const projectCache = null;
+        const snippets = [
+          `<div class="day-task-item project-task-item">${projectSelectHTML(task.projectOptions || day.projectOptions || [], task.project)}<button type="button" class="day-delete-btn" title="Delete this task row" data-record="${recordIndex}" data-day="${dayIndex}" data-task="${taskIndex}">×</button></div>`,
+          `<div class="day-task-item">${taskListSelectHTML([], "")}</div>`,
+          `<div class="day-task-item">${parentTaskSelectHTML([], "")}</div>`,
+          `<div class="day-task-item">${childTaskSelectHTML([], "")}</div>`,
+          `<div class="day-task-item">${statusSelectHTML(task.status || "")}</div>`,
+          `<div class="day-task-item time"><input type="text" value="" placeholder="Task Hours" readonly title="Time will be populated by the custom function"></div>`,
+          ``
+        ];
+
+        snippets.forEach(function(markup, fieldIndex) {
+          const cell = cells[cellOffset + fieldIndex];
+          const stack = cell && cell.querySelector(".day-task-stack");
+          if (stack) stack.insertAdjacentHTML("beforeend", markup);
+        });
+
+        const projectCell = cells[cellOffset];
+        const taskListCell = cells[cellOffset + 1];
+        const parentCell = cells[cellOffset + 2];
+        const childCell = cells[cellOffset + 3];
+        const statusCell = cells[cellOffset + 4];
+        const timeCell = cells[cellOffset + 5];
+
+        const projectSelect = projectCell.querySelectorAll("select")[taskIndex];
+        const taskListSelect = taskListCell.querySelectorAll("select")[taskIndex];
+        const parentSelect = parentCell.querySelectorAll("select")[taskIndex];
+        const childSelect = childCell.querySelectorAll("select")[taskIndex];
+        const statusSelect = statusCell.querySelectorAll("select")[taskIndex];
+
+        [projectSelect, taskListSelect, parentSelect, childSelect, statusSelect]
+          .forEach(function(el, index) {
+            if (!el) return;
+            el.addEventListener("change", function() {
+              const currentDay = records[recordIndex].days[dayIndex];
+              const currentTask = currentDay.tasks[taskIndex];
+              if (index === 0) return; // Project has its own handler below.
+              if (index === 2 || index === 3) return; // Parent/child have dedicated handlers below.
+              if (index === 1) {
+                currentTask.taskList = this.value;
+                const taskCacheForList = taskCache[getTaskCacheKey(currentTask.project, records[recordIndex].creatorEmployeeId)];
+                const selectedList = getTaskListOptions(taskCacheForList).find(function(item) { return String(item.id) === String(currentTask.taskList); });
+                currentTask.taskListCreatorRecordId = this.value;
+                currentTask.taskListZohoId = selectedList ? selectedList.zohoId : "";
+              }
+              else currentTask.status = this.value;
+              updateTotals();
+            });
+          });
+
+        projectSelect.addEventListener("change", async function() {
+          task.project = this.value;
+          task.taskList = "";
+          task.parent = "";
+          task.child = "";
+          task.status = "";
+          task.time = "";
+          task.timeLogTaskId = "";
+          if (task.project) {
+            await fetchTasksForProject(
+              task.project,
+              record.creatorEmployeeId,
+              recordIndex,
+              dayIndex
+            );
+          } else {
+            render();
+          }
+        });
+
+        parentSelect.addEventListener("change", function() {
+          const selectedTask = records[recordIndex].days[dayIndex].tasks[taskIndex];
+          const cache = taskCache[getTaskCacheKey(selectedTask.project, records[recordIndex].creatorEmployeeId)];
+          selectedTask.parent = this.value;
+          selectedTask.child = "";
+          selectedTask.status = "";
+          selectedTask.time = "0.00";
+          selectedTask.timeLogTaskId = "";
+
+          const parentRecord = cache && cache.parents
+            ? cache.parents.find(item => String(item.Task_ID) === String(selectedTask.parent))
+            : null;
+
+          // Store Creator record ID for the parent task (needed for lookup save)
+          selectedTask.parentRecordId = parentRecord ? String(parentRecord.Creator_Record_ID || "") : "";
+
+          const children = cache && cache.childrenByParent
+            ? cache.childrenByParent[selectedTask.parent] || []
+            : [];
+
+          if (selectedTask.parent && children.length === 0) {
+            selectedTask.status = getTaskStatus(parentRecord);
+            const selectedDay = addDays(mondayOf($("startDate").value), dayIndex);
+            callTimeCalculationApi(
+              record.email || "",
+              selectedDay,
+              parentRecord ? parentRecord.Task_ID : "",
+              recordIndex,
+              dayIndex,
+              taskIndex
+            );
+          }
+
+          const childSelectNow = childCell.querySelectorAll("select")[taskIndex];
+          if (childSelectNow) {
+            childSelectNow.innerHTML = childTaskSelectHTML(children, "")
+              .replace(/^<select[^>]*>/, "").replace(/<\/select>$/, "");
+          }
+          const statusSelectNow = statusCell.querySelectorAll("select")[taskIndex];
+          if (statusSelectNow) {
+            const options = ["", ...statuses];
+            if (selectedTask.status && !options.includes(selectedTask.status)) options.push(selectedTask.status);
+            statusSelectNow.innerHTML = options.map(value =>
+              `<option value="${escapeHTML(value)}">${escapeHTML(value || "— Select —")}</option>`
+            ).join("");
+            statusSelectNow.value = selectedTask.status;
+          }
+          updateTotals();
+        });
+
+        childSelect.addEventListener("change", function() {
+          const selectedTask = records[recordIndex].days[dayIndex].tasks[taskIndex];
+          const selectedChildId = this.value;
+          const cache = taskCache[getTaskCacheKey(selectedTask.project, records[recordIndex].creatorEmployeeId)];
+          const children = cache && cache.childrenByParent
+            ? cache.childrenByParent[selectedTask.parent] || []
+            : [];
+          const childRecord = children.find(item => String(item.Task_ID) === String(selectedChildId));
+
+          selectedTask.child = selectedChildId;
+          selectedTask.childRecordId = childRecord ? String(childRecord.Creator_Record_ID || "") : "";
+          selectedTask.status = selectedTask.child ? getTaskStatus(childRecord) : "";
+          selectedTask.time = "0.00";
+          selectedTask.timeLogTaskId = "";
+
+          if (selectedTask.child && childRecord) {
+            const selectedDay = addDays(mondayOf($("startDate").value), dayIndex);
+            callTimeCalculationApi(
+              record.email || "",
+              selectedDay,
+              childRecord.Task_ID,
+              recordIndex,
+              dayIndex,
+              taskIndex
+            );
+          }
+
+          const statusSelectNow = statusCell.querySelectorAll("select")[taskIndex];
+          if (statusSelectNow) {
+            const options = ["", ...statuses];
+            if (selectedTask.status && !options.includes(selectedTask.status)) options.push(selectedTask.status);
+            statusSelectNow.innerHTML = options.map(value =>
+              `<option value="${escapeHTML(value)}">${escapeHTML(value || "— Select —")}</option>`
+            ).join("");
+            statusSelectNow.value = selectedTask.status;
+          }
+          updateTotals();
+        });
+
+        const deleteButton = projectCell.querySelectorAll(".day-delete-btn")[taskIndex - 1];
+        if (deleteButton) {
+          deleteButton.addEventListener("click", function() {
+            deleteTaskRow(recordIndex, dayIndex, Number(this.dataset.task));
+          });
+        }
+
+        requestAnimationFrame(function() {
+          const fixedRow = document.querySelector(`#fixedRows tr[data-index="${recordIndex}"]`);
+          if (!fixedRow) return;
+          fixedRow.style.height = "";
+          row.style.height = "";
+          const height = Math.max(
+            fixedRow.getBoundingClientRect().height,
+            row.getBoundingClientRect().height
+          );
+          fixedRow.style.height = height + "px";
+          row.style.height = height + "px";
+        });
+        updateTotals();
+      }
+
+     
+
+function render() {
+  buildTableStructure();
+  const q = $("search").value.toLowerCase();
+
+  const filtered = records
+    .map((r, i) => ({ ...r, _i: i }))
+    .filter((r) =>
+      (
+        r.employee +
+        " " +
+        (r.mainGoal || "") +
+        " " +
+        (r.subGoal || "") +
+        " " +
+        r.days
+          .map((day) =>
+            (day.tasks || [])
+              .map(
+                (t) =>
+                  (t.project || "") +
+                  " " +
+                  (t.parent || "") +
+                  " " +
+                  (t.child || ""),
+              )
+              .join(" "),
+          )
+          .join(" ")
+      )
+        .toLowerCase()
+        .includes(q),
+    );
+
+  let fixedHtml = "";
+  let daysHtml = "";
+
+  function employeeKey(row) {
+    return String(
+      row.employeeGroupId ||
+      row.creatorEmployeeId ||
+      row.employee ||
+      ""
+    );
+  }
+
+  function goalKey(row) {
+    return employeeKey(row) + "::" + String(row.goalId || "__no_goal__");
+  }
+
+  function countFollowingRows(startIndex, keyFn, key) {
+    let count = 0;
+    for (let j = startIndex; j < filtered.length; j++) {
+      if (keyFn(filtered[j]) !== key) break;
+      count++;
+    }
+    return Math.max(count, 1);
+  }
+
+  // Find the first row in the current contiguous employee group.
+  function findEmployeeGroupStart(currentIndex, key) {
+    let start = currentIndex;
+    while (start > 0 && employeeKey(filtered[start - 1]) === key) {
+      start--;
+    }
+    return start;
+  }
+
+  // EMPLOYEE-WISE SERIAL NUMBER CALCULATION
+  // Each employee gets only one serial number.
+  // Multiple Goal/Subgoal rows for the same employee
+  // will retain the same employee number.
+  const employeeSerialNumbers = {};
+  let employeeCounter = 0;
+
+  filtered.forEach(function(record) {
+    const key = employeeKey(record);
+
+    if (!(key in employeeSerialNumbers)) {
+      employeeCounter++;
+      employeeSerialNumbers[key] = employeeCounter;
+    }
+  });
+
+  filtered.forEach((r, idx) => {
+    const i = r._i;
+    const currentEmployeeKey = employeeKey(r);
+    const currentGoalKey = goalKey(r);
+    const previous = idx > 0 ? filtered[idx - 1] : null;
+
+    const isFirstEmployeeRow =
+      !previous || employeeKey(previous) !== currentEmployeeKey;
+
+    // Place the single daily Attendance dropdown on the middle row
+    // of this employee's complete goal/sub-goal group.
+    const employeeGroupStart = findEmployeeGroupStart(idx, currentEmployeeKey);
+    const employeeGroupSpan = countFollowingRows(
+      employeeGroupStart,
+      employeeKey,
+      currentEmployeeKey,
+    );
+    const isMiddleEmployeeRow =
+      idx === employeeGroupStart + Math.floor((employeeGroupSpan - 1) / 2);
+
+    const isFirstGoalRow =
+      !previous || goalKey(previous) !== currentGoalKey;
+
+    fixedHtml += `<tr data-index="${i}">`;
+
+    if (isFirstEmployeeRow) {
+      const employeeSpan = countFollowingRows(
+        idx,
+        employeeKey,
+        currentEmployeeKey,
+      );
+
+      fixedHtml += `
+        <td class="sr" rowspan="${employeeSpan}">
+          ${employeeSerialNumbers[currentEmployeeKey]}
+        </td>
+        <td class="employee" rowspan="${employeeSpan}">${escapeHTML(r.employee)}</td>`;
+    }
+
+    if (isFirstGoalRow) {
+      const goalSpan = countFollowingRows(idx, goalKey, currentGoalKey);
+
+      fixedHtml += `
+        <td class="goal-cell" rowspan="${goalSpan}">
+          <div class="goal-text">${escapeHTML(r.mainGoal || "")}</div>
+        </td>`;
+    }
+
+    fixedHtml += `
+      <td class="goal-cell">
+        <div class="goal-text">${escapeHTML(r.subGoal || "")}</div>
+      </td>
+    </tr>`;
+
+    daysHtml += `<tr data-index="${i}">`;
+
+    r.days.forEach((day, dayIdx) => {
+      if (!Array.isArray(day.tasks)) {
+        day.tasks = [createEmptyTask(day.projectOptions || [])];
+      }
+
+      if (!day.tasks.length)
+        day.tasks.push(createEmptyTask(day.projectOptions || []));
+
+      const columns = {
+        project: [],
+        taskList: [],
+        parent: [],
+        child: [],
+        status: [],
+        time: [],
+        attendance: [],
+      };
+
+      day.tasks.forEach(function(task, taskIdx) {
+        const projectCache = task.project
+          ? taskCache[getTaskCacheKey(task.project, records[i].creatorEmployeeId)] || null
+          : null;
+
+        const parentTasks = projectCache
+          ? (projectCache.parents || []).filter(function(parentTask) {
+              return !task.taskListZohoId ||
+                String(parentTask.Task_List_ID || "") === String(task.taskListZohoId);
+            })
+          : [];
+
+        const childTasks =
+          task.parent && projectCache && projectCache.childrenByParent
+            ? projectCache.childrenByParent[task.parent] || []
+            : [];
+
+        const deleteButton =
+          taskIdx > 0
+            ? `<button type="button" class="day-delete-btn" title="Delete this task row" data-record="${i}" data-day="${dayIdx}" data-task="${taskIdx}">×</button>`
+            : "";
+
+        columns.project.push(
+          `<div class="day-task-item project-task-item">${projectSelectHTML(task.projectOptions || day.projectOptions || [], task.project)}${deleteButton}</div>`,
+        );
+
+        columns.taskList.push(
+          `<div class="day-task-item">${taskListSelectHTML(getTaskListOptions(projectCache), task.taskList)}</div>`,
+        );
+
+        columns.parent.push(
+          `<div class="day-task-item">${parentTaskSelectHTML(parentTasks, task.parent)}</div>`,
+        );
+
+        columns.child.push(
+          `<div class="day-task-item">${childTaskSelectHTML(childTasks, task.child)}</div>`,
+        );
+
+        columns.status.push(
+          `<div class="day-task-item">${statusSelectHTML(task.status || "")}</div>`,
+        );
+
+        columns.time.push(
+          `<div class="day-task-item time"><input type="text" value="${escapeHTML(task.time || "")}" placeholder="Task Hours" readonly title="Time will be populated by the custom function"></div>`,
+        );
+
+        // Attendance is a day-level value: render it only once for the employee,
+        // vertically centered within all of that employee's goal/sub-goal rows.
+        if (isMiddleEmployeeRow && taskIdx === 0) {
+          columns.attendance.push(
+            `<div class="day-task-item att daily-attendance">${selectHTML(["", ...attendance], day.attendance || task.attendance || "", "attendance")}<button type="button" class="attendance-save-btn" title="Save attendance and work planning for this employee and date" aria-label="Save attendance" data-record="${i}" data-day="${dayIdx}">💾</button></div>`,
+          );
+        }
+      });
+
+      daysHtml += `
+        <td class="project-cell">
+          <div class="day-task-stack">${columns.project.join("")}</div>
+          <div class="day-add-wrap">
+            <button type="button" class="day-add-btn" title="Add task for ${dayNames[dayIdx]}"
+              data-record="${i}" data-day="${dayIdx}">+</button>
+          </div>
+        </td>
+        <td><div class="day-task-stack">${columns.taskList.join("")}</div></td>
+        <td><div class="day-task-stack">${columns.parent.join("")}</div></td>
+        <td><div class="day-task-stack">${columns.child.join("")}</div></td>
+        <td><div class="day-task-stack">${columns.status.join("")}</div></td>
+        <td><div class="day-task-stack">${columns.time.join("")}</div></td>
+        <td><div class="day-task-stack">${columns.attendance.join("")}</div></td>`;
+    });
+
+    daysHtml += "</tr>";
+  });
+
+  $("fixedRows").innerHTML = fixedHtml;
+  $("daysRows").innerHTML = daysHtml;
+
+  // Synchronize the height of the two side-by-side table rows.
+  requestAnimationFrame(function() {
+    const leftRows = $("fixedRows").querySelectorAll("tr");
+    const rightRows = $("daysRows").querySelectorAll("tr");
+
+    leftRows.forEach(function(left, index) {
+      const right = rightRows[index];
+      if (!right) return;
+
+      left.style.height = "";
+      right.style.height = "";
+
+      const h = Math.max(
+        left.getBoundingClientRect().height,
+        right.getBoundingClientRect().height,
+      );
+
+      left.style.height = h + "px";
+      right.style.height = h + "px";
+    });
+
+    // Automatically show today's column only on the initial page render.
+    // Later renders (project/task selections, clicks, etc.) must preserve
+    // the day the user has currently scrolled to.
+    if (!hasAutoScrolledToToday) {
+      const daysPanel = $("daysPanel");
+      const firstDayHeader = $("daysHead").querySelector("tr:first-child th");
+
+      if (daysPanel && firstDayHeader) {
+        const today = new Date();
+        const jsDay = today.getDay(); // Sunday=0, Monday=1, ... Saturday=6
+        const weekdayIndex = jsDay === 0 ? 6 : jsDay - 1; // Monday=0 ... Sunday=6
+        const dayGroupWidth = firstDayHeader.getBoundingClientRect().width;
+
+        if (dayGroupWidth > 0) {
+          daysPanel.scrollLeft = dayGroupWidth * weekdayIndex;
+          hasAutoScrolledToToday = true;
+        }
+      }
+    }
+  });
+
+  // Add another task for this employee/sub-goal/day without rebuilding the table.
+  document.querySelectorAll(".day-add-btn").forEach(function(button) {
+    button.addEventListener("click", function() {
+      appendTaskRowFast(
+        Number(this.dataset.record),
+        Number(this.dataset.day),
+      );
+    });
+  });
+
+  // One Save icon is rendered in the merged Attendance cell for each employee/day.
+  // It saves the selected attendance together with that employee's task rows.
+  document.querySelectorAll(".attendance-save-btn").forEach(function(button) {
+    button.addEventListener("click", async function() {
+      const recordIndex = Number(this.dataset.record);
+      const dayIndex = Number(this.dataset.day);
+      const record = records[recordIndex];
+      if (!record || !record.creatorEmployeeId) return;
+
+      const day = record.days && record.days[dayIndex];
+      if (!day) return;
+
+      if (!day.attendance) {
+        alert("Please select the attendance status before saving.");
+        return;
+      }
+
+      // Cancel a pending debounced save so this click performs one explicit save.
+      const saveTimerKey = String(record.creatorEmployeeId) + "_" + dayIndex;
+      if (_saveTimers[saveTimerKey]) {
+        clearTimeout(_saveTimers[saveTimerKey]);
+        delete _saveTimers[saveTimerKey];
+      }
+
+      this.disabled = true;
+      try {
+        await saveWorkPlanningRecord(record.creatorEmployeeId, dayIndex);
+      } finally {
+        this.disabled = false;
+      }
+    });
+  });
+
+  // Delete additional task rows.
+  document.querySelectorAll(".day-delete-btn").forEach(function(button) {
+    button.addEventListener("click", function() {
+      deleteTaskRow(
+        Number(this.dataset.record),
+        Number(this.dataset.day),
+        Number(this.dataset.task)
+      );
+    });
+  });
+
+  // Attach listeners to each task row's controls.
+  document.querySelectorAll("#daysRows tr").forEach(function(tr) {
+    const recordIndex = Number(tr.dataset.index);
+    const cells = tr.querySelectorAll("td");
+
+    for (let dayIndex = 0; dayIndex < 7; dayIndex++) {
+      for (let fieldIndex = 0; fieldIndex < 7; fieldIndex++) {
+        const cell = cells[dayIndex * 7 + fieldIndex];
+        if (!cell) continue;
+
+        cell
+          .querySelectorAll("input,select")
+          .forEach(function(el, taskIndex) {
+            const save = function() {
+              const day = records[recordIndex].days[dayIndex];
+
+              if (!Array.isArray(day.tasks))
+                day.tasks = [createEmptyTask(day.projectOptions || [])];
+
+              if (!day.tasks[taskIndex]) return;
+
+              if (fieldIndex === 6) {
+                // One attendance value is shared by every goal/sub-goal and task
+                // row belonging to this employee on this date.
+                day.attendance = el.value;
+                const employeeId = records[recordIndex].creatorEmployeeId;
+                records.forEach(function(employeeRow) {
+                  if (String(employeeRow.creatorEmployeeId || "") !== String(employeeId || "")) return;
+                  const employeeDay = employeeRow.days[dayIndex];
+                  if (!employeeDay) return;
+                  employeeDay.attendance = el.value;
+                  (employeeDay.tasks || []).forEach(function(employeeTask) {
+                    employeeTask.attendance = el.value; // compatibility with current save API
+                  });
+                });
+              } else {
+                day.tasks[taskIndex][fields[fieldIndex]] = el.value;
+              }
+              updateTotals();
+
+              // Update attendance color class live.
+              if (fieldIndex === 6) {
+                el.classList.remove(
+                  "attendance-present",
+                  "attendance-absent",
+                  "attendance-halfday"
+                );
+
+                var lcAtt = String(el.value || "").toLowerCase();
+
+                if (lcAtt === "present")
+                  el.classList.add("attendance-present");
+                else if (lcAtt === "absent")
+                  el.classList.add("attendance-absent");
+                else if (
+                  lcAtt === "half day" ||
+                  lcAtt === "halfday" ||
+                  lcAtt === "half-day"
+                )
+                  el.classList.add("attendance-halfday");
+              }
+
+              // Attendance is saved only when the single Save icon is clicked.
+              // Keep the existing task-edit auto-save behavior unchanged.
+              if (isLoadingData) return;
+
+              if (fieldIndex !== 6 &&
+                  records[recordIndex].days[dayIndex].tasks[taskIndex].attendance) {
+                debouncedSave(
+                  records[recordIndex].creatorEmployeeId,
+                  dayIndex
+                );
+              }
+            };
+
+            el.addEventListener("change", save);
+
+            if (el.tagName === "INPUT")
+              el.addEventListener("input", save);
+
+            if (fieldIndex === 0) {
+              el.addEventListener("change", async function() {
+                const day = records[recordIndex].days[dayIndex];
+                const task = day.tasks[taskIndex];
+
+                task.project = this.value;
+                task.taskList = "";
+                task.taskListZohoId = "";
+                task.taskListCreatorRecordId = "";
+                task.parent = "";
+                task.parentRecordId = "";
+                task.child = "";
+                task.childRecordId = "";
+                task.status = "";
+                task.time = "";
+                task.timeLogTaskId = "";
+
+                if (task.project) {
+                  await fetchTasksForProject(
+                    task.project,
+                    records[recordIndex].creatorEmployeeId,
+                    recordIndex,
+                    dayIndex
+                  );
+                } else {
+                  render();
+                }
+              });
+            }
+
+            if (fieldIndex === 1) {
+              el.addEventListener("change", function() {
+                const task = records[recordIndex].days[dayIndex].tasks[taskIndex];
+
+                const projectCache = taskCache[
+                  getTaskCacheKey(task.project, records[recordIndex].creatorEmployeeId)
+                ];
+
+                task.taskList = this.value;
+
+                const selectedList = getTaskListOptions(projectCache).find(
+                  function(item) {
+                    return String(item.id) === String(task.taskList);
+                  }
+                );
+
+                task.taskListCreatorRecordId = this.value;
+                task.taskListZohoId = selectedList ? selectedList.zohoId : "";
+                task.parent = "";
+                task.parentRecordId = "";
+                task.child = "";
+                task.childRecordId = "";
+                task.status = "";
+                task.time = "";
+
+                render();
+              });
+            }
+
+            if (fieldIndex === 2) {
+              el.addEventListener("change", function() {
+                const task = records[recordIndex].days[dayIndex].tasks[taskIndex];
+
+                const projectCache = taskCache[
+                  getTaskCacheKey(task.project, records[recordIndex].creatorEmployeeId)
+                ];
+
+                task.parent = this.value;
+                task.child = "";
+                task.childRecordId = "";
+                task.status = "";
+                task.time = "0.00";
+                task.timeLogTaskId = "";
+
+                const parentRecord =
+                  projectCache && projectCache.parents
+                    ? projectCache.parents.find(function(item) {
+                        return String(item.Task_ID) === String(task.parent);
+                      })
+                    : null;
+
+                task.parentRecordId = parentRecord
+                  ? String(parentRecord.Creator_Record_ID || "")
+                  : "";
+
+                const childRecords =
+                  projectCache && projectCache.childrenByParent
+                    ? projectCache.childrenByParent[task.parent] || []
+                    : [];
+
+                if (task.parent && childRecords.length === 0) {
+                  task.status = getTaskStatus(parentRecord);
+
+                  const employeeEmail = records[recordIndex].email || "";
+                  const selectedDay = addDays(
+                    mondayOf($("startDate").value),
+                    dayIndex
+                  );
+
+                  callTimeCalculationApi(
+                    employeeEmail,
+                    selectedDay,
+                    parentRecord ? parentRecord.Task_ID : "",
+                    recordIndex,
+                    dayIndex,
+                    taskIndex
+                  );
+                }
+
+                const row = document.querySelector(
+                  `#daysRows tr[data-index="${recordIndex}"]`
+                );
+
+                const childCell =
+                  row && row.querySelectorAll("td")[dayIndex * 7 + 3];
+
+                const statusCell =
+                  row && row.querySelectorAll("td")[dayIndex * 7 + 4];
+
+                const childSelect =
+                  childCell &&
+                  childCell.querySelectorAll("select")[taskIndex];
+
+                const statusSelect =
+                  statusCell &&
+                  statusCell.querySelectorAll("select")[taskIndex];
+
+                if (childSelect) {
+                  childSelect.innerHTML = childTaskSelectHTML(
+                    childRecords,
+                    ""
+                  )
+                    .replace(/^<select[^>]*>/, "")
+                    .replace(/<\/select>$/, "");
+
+                  childSelect.value = "";
+                }
+
+                if (statusSelect) {
+                  const statusOptions = ["", ...statuses];
+
+                  if (task.status && !statusOptions.includes(task.status))
+                    statusOptions.push(task.status);
+
+                  statusSelect.innerHTML = statusOptions
+                    .map(
+                      (value) =>
+                        `<option value="${escapeHTML(value)}">${escapeHTML(value || "— Select —")}</option>`
+                    )
+                    .join("");
+
+                  statusSelect.value = task.status;
+                }
+
+                updateTotals();
+
+                if (task.attendance) {
+                  setTimeout(function() {
+                    saveWorkPlanningRecord(
+                      records[recordIndex].creatorEmployeeId,
+                      dayIndex
+                    );
+                  }, 0);
+                }
+              });
+            }
+
+            if (fieldIndex === 3) {
+              el.addEventListener("change", function() {
+                const task = records[recordIndex].days[dayIndex].tasks[taskIndex];
+                const selectedChildId = this.value;
+
+                const projectCache = taskCache[
+                  getTaskCacheKey(task.project, records[recordIndex].creatorEmployeeId)
+                ];
+
+                const childRecords =
+                  projectCache && projectCache.childrenByParent
+                    ? projectCache.childrenByParent[task.parent] || []
+                    : [];
+
+                const childRecord = childRecords.find(function(item) {
+                  return String(item.Task_ID) === String(selectedChildId);
+                });
+
+                task.child = selectedChildId;
+                task.childRecordId = childRecord
+                  ? String(childRecord.Creator_Record_ID || "")
+                  : "";
+
+                task.status = task.child
+                  ? getTaskStatus(childRecord)
+                  : "";
+
+                task.time = "0.00";
+                task.timeLogTaskId = "";
+
+                if (task.child && childRecord) {
+                  const employeeEmail = records[recordIndex].email || "";
+                  const selectedDay = addDays(
+                    mondayOf($("startDate").value),
+                    dayIndex
+                  );
+
+                  callTimeCalculationApi(
+                    employeeEmail,
+                    selectedDay,
+                    childRecord.Task_ID,
+                    recordIndex,
+                    dayIndex,
+                    taskIndex
+                  );
+                }
+
+                const row = document.querySelector(
+                  `#daysRows tr[data-index="${recordIndex}"]`
+                );
+
+                const statusCell =
+                  row && row.querySelectorAll("td")[dayIndex * 7 + 4];
+
+                const statusSelect =
+                  statusCell &&
+                  statusCell.querySelectorAll("select")[taskIndex];
+
+                if (statusSelect) {
+                  const statusOptions = ["", ...statuses];
+
+                  if (task.status && !statusOptions.includes(task.status))
+                    statusOptions.push(task.status);
+
+                  statusSelect.innerHTML = statusOptions
+                    .map(
+                      (value) =>
+                        `<option value="${escapeHTML(value)}">${escapeHTML(value || "— Select —")}</option>`
+                    )
+                    .join("");
+
+                  statusSelect.value = task.status;
+                }
+
+                updateTotals();
+
+                if (task.attendance) {
+                  setTimeout(function() {
+                    saveWorkPlanningRecord(
+                      records[recordIndex].creatorEmployeeId,
+                      dayIndex
+                    );
+                  }, 0);
+                }
+              });
+            }
+          });
+      }
+    }
+  });
+
+  updateTotals();
+}
+
+
+
+      function updateTotals() {
+        $("fixedFoot").innerHTML =
+          '<tr><td colspan="4" style="text-align:right">Total time logged</td></tr>';
+        let daysFooter = "<tr>";
+
+        // Apply exactly the same search scope to the footer as the visible table.
+        const q = ($("search").value || "").trim().toLowerCase();
+        const visibleRecords = records.filter(function (r) {
+          const searchableText =
+            r.employee +
+            " " + (r.mainGoal || "") +
+            " " + (r.subGoal || "") +
+            " " + (r.days || []).map(function (day) {
+              return (day.tasks || []).map(function (t) {
+                return (t.project || "") + " " + (t.parent || "") + " " + (t.child || "");
+              }).join(" ");
+            }).join(" ");
+          return searchableText.toLowerCase().includes(q);
+        });
+
+        for (let dayIndex = 0; dayIndex < 7; dayIndex++) {
+          const total = visibleRecords.reduce(function (sum, record) {
+            const day = record.days[dayIndex] || { tasks: [] };
+            const tasks = Array.isArray(day.tasks) ? day.tasks : [day];
+            return sum + tasks.reduce(function (taskSum, task) {
+              const hours = Number.parseFloat(task.time);
+              return taskSum + (Number.isFinite(hours) ? hours : 0);
+            }, 0);
+          }, 0);
+
+          // Preserve decimal-hour precision instead of rounding (for example, 44.56 to 45).
+          daysFooter += `<td colspan="5"></td><td>${total.toFixed(2)} hrs</td><td></td>`;
+        }
+
+        daysFooter += "</tr>";
+        $("daysFoot").innerHTML = daysFooter;
+      }
+
+      $("startDate").value = dateString(new Date());
+
+      $("startDate").addEventListener("change", function () {
+        setWeekDate();
+        fetchWorkPlanningData();
+      });
+
+      $("search").addEventListener("input", render);
+
+      $("prev").addEventListener("click", function () {
+        $("startDate").value = addDays($("startDate").value, -7);
+        setWeekDate();
+        fetchWorkPlanningData();
+      });
+
+      $("next").addEventListener("click", function () {
+        $("startDate").value = addDays($("startDate").value, 7);
+        setWeekDate();
+        fetchWorkPlanningData();
+      });
+
+      // =====================================
+      // ZOHO CREATOR CUSTOM API - WIDGET SDK
+      // =====================================
+      function prepareEmployeeRecords(response) {
+        // Deluge response contains employees under all_empl.
+        var employees = response && response.all_empl ? response.all_empl : {};
+        var dayWiseMap =
+          response && response.day_wise_map ? response.day_wise_map : {};
+
+        records = [];
+
+        function createEmployeeDays(creatorEmployeeId) {
+          return Array.from({ length: 7 }, function (_, index) {
+            var dayKey = "day_" + (index + 1);
+            var dayData = dayWiseMap[dayKey] || {};
+            var projectOptions = dayData[creatorEmployeeId] || [];
+            return {
+              projectOptions: projectOptions,
+              attendance: "",
+              tasks: [createEmptyTask(projectOptions)],
+            };
+          });
+        }
+
+        Object.keys(employees).forEach(function (employeeKey) {
+          var employeeInfo = employees[employeeKey] || {};
+          var creatorEmployeeId = String(employeeInfo.creator_empl_id || "");
+          var employeeGroupId = creatorEmployeeId || "employee::" + employeeKey;
+          var goals = employeeInfo.goals || {};
+          var goalIds = Object.keys(goals);
+
+          var employeeBase = {
+            employee: employeeInfo.Empl_name || employeeKey,
+            email: employeeInfo.email_id || "",
+            zpuid: employeeInfo.zpuid || "",
+            creatorEmployeeId: creatorEmployeeId,
+            employeeGroupId: employeeGroupId,
+          };
+
+          // Employees with goals are expanded to one display row per sub-goal.
+          // Every sub-goal remains nested under its own parent goal.
+          if (goalIds.length > 0) {
+            goalIds.forEach(function (goalId) {
+              var goalInfo = goals[goalId] || {};
+              var subGoals = Array.isArray(goalInfo.sub_goals)
+                ? goalInfo.sub_goals
+                : [];
+
+              // Keep a goal visible even if it currently has no sub-goals.
+              // This does not create an independent sub-goal.
+              var rowsForGoal = subGoals.length > 0 ? subGoals : [null];
+
+              rowsForGoal.forEach(function (subGoal) {
+                records.push({
+                  ...employeeBase,
+                  goalId: String(goalInfo.goal_id || goalId),
+                  mainGoal: goalInfo.goal_name || "",
+                  subGoalId: subGoal ? String(subGoal.sub_goal_id || "") : "",
+                  subGoal: subGoal ? subGoal.sub_goal_name || "" : "",
+                  days: createEmployeeDays(creatorEmployeeId),
+                });
+              });
+            });
+          } else {
+            // Employees without assigned goals retain one ordinary row.
+            records.push({
+              ...employeeBase,
+              goalId: "",
+              mainGoal: "",
+              subGoalId: "",
+              subGoal: "",
+              days: createEmployeeDays(creatorEmployeeId),
+            });
+          }
+        });
+
+        console.log("Employee/sub-goal rows loaded:", records.length);
+        console.log("Expanded planning rows:", records);
+        render();
+      }
+
+      // ============================================
+      // SAVE WORK PLANNING RECORD TO ZOHO CREATOR
+      // Saves one record per employee per day to Work_planning_2 form
+      // Triggered when user selects attendance
+      // ============================================
+
+      // Guard flag: suppress auto-saves while loadSavedWorkPlanningData is populating fields
+      var isLoadingData = false;
+
+      // Debounce save calls to avoid rapid-fire requests
+      var _saveTimers = {};
+      function debouncedSave(employeeCreatorId, dayIndex) {
+        if (isLoadingData) return;
+        var key = String(employeeCreatorId) + "_" + dayIndex;
+        if (_saveTimers[key]) clearTimeout(_saveTimers[key]);
+        _saveTimers[key] = setTimeout(function () {
+          delete _saveTimers[key];
+          saveWorkPlanningRecord(employeeCreatorId, dayIndex);
+        }, 800);
+      }
+
+      async function saveWorkPlanningRecord(employeeCreatorId, dayIndex) {
+        if (!employeeCreatorId) {
+          console.warn("SAVE skipped: no employee ID");
+          return;
+        }
+
+        var dayDateStr = addDays(mondayOf($("startDate").value), dayIndex);
+        var dateForZoho = formatDateForZoho(dayDateStr);
+        var saveKey = employeeCreatorId + "_" + dayDateStr;
+
+        // Find ALL rows for this employee (may have multiple goals/sub-goals)
+        var employeeRows = records.filter(function(r) {
+          return String(r.creatorEmployeeId || "") === String(employeeCreatorId);
+        });
+
+        if (!employeeRows.length) {
+          console.warn("SAVE skipped: no rows found for employee", employeeCreatorId);
+          return;
+        }
+
+        // Build subform rows from all tasks across all goal rows for this employee on this day
+        var subformRows = [];
+        employeeRows.forEach(function(row) {
+          var day = row.days[dayIndex];
+          if (!day || !Array.isArray(day.tasks)) return;
+
+          day.tasks.forEach(function(task) {
+            // Only save rows that have at least some data
+            var dailyAttendance = day.attendance || task.attendance || "";
+            task.attendance = dailyAttendance; // compatibility until the save Deluge function is updated
+            if (!task.project && !dailyAttendance && !task.parent && !task.child) return;
+
+            subformRows.push({
+              Main_Goal_Sub_Goal: row.goalId || "",
+              Main_Goal_Sub_Goal1: row.subGoalId || "",
+              Projects: task.project || "",
+              Task_List_name: task.taskListCreatorRecordId || task.taskList || "",
+              Parent_Task: task.parentRecordId || "",
+              Child_task: task.childRecordId || "",
+              Status: task.status || "",
+              Decimal: parseFloat(task.time) || 0,
+              Meeting_Attendance: task.attendance || ""
+            });
+          });
+        });
+
+        if (!subformRows.length) {
+          console.warn("SAVE skipped: no task data to save for", saveKey);
+          return;
+        }
+
+        showPageLoader("Saving work planning...");
+        await nextBrowserPaint();
+
+        try {
+          var existingId = savedRecordIds[saveKey] || "";
+
+          // Build the payload for the custom function
+          var savePayload = {
+            employee_id: employeeCreatorId,
+            date: dateForZoho,
+            existing_record_id: existingId,
+            attendance: (employeeRows[0].days[dayIndex] || {}).attendance || "",
+            subform_rows: subformRows
+          };
+
+          console.log(existingId ? "UPDATING" : "CREATING", "Work_planning_2 record for", saveKey);
+          console.log("SAVE PAYLOAD:", JSON.stringify(savePayload, null, 2));
+
+          // CUSTOM API CALL: save_work_planning_data using Creator Widget JS SDK V2.
+          // V2 does not require an SDK initialization call.
+          // The Deluge custom function argument is named "payload", so pass it
+          // as a JSON string inside the SDK payload object.
+          if (
+            !window.ZOHO ||
+            !ZOHO.CREATOR ||
+            !ZOHO.CREATOR.DATA ||
+            typeof ZOHO.CREATOR.DATA.invokeCustomApi !== "function"
+          ) {
+            throw new Error(
+              "Creator Widget SDK V2 is unavailable: ZOHO.CREATOR.DATA.invokeCustomApi is not a function. Check the widgetsdk-min.js V2 script."
+            );
+          }
+
+          var config = {
+            api_name: "save_work_planning_data",
+            workspace_name: "cocktailartcompany",
+            http_method: "POST",
+            content_type: "application/json",
+            public_key: "ABwf7QTwpz4baCbSNNrTM9ySS",
+            payload: {
+              payload: JSON.stringify(savePayload)
+            }
+          };
+
+          console.log("SAVE CUSTOM API CONFIG:", config);
+
+          var response = await ZOHO.CREATOR.DATA.invokeCustomApi(config);
+
+          console.log("SAVE RESPONSE:", response);
+
+          var parsed = response;
+          if (typeof parsed === "string") {
+            try {
+              parsed = JSON.parse(parsed);
+            } catch (parseError) {
+              throw new Error("Custom API returned a non-JSON response: " + parsed);
+            }
+          }
+
+          if (parsed && parsed.data && !parsed.record_id) parsed = parsed.data;
+          if (parsed && parsed.status === "error") {
+            throw new Error(parsed.message || "Save failed");
+          }
+
+          // Store the record ID for future updates
+          if (parsed && parsed.record_id) {
+            savedRecordIds[saveKey] = String(parsed.record_id);
+            console.log("SAVED RECORD ID:", parsed.record_id, "for key:", saveKey, "action:", parsed.action);
+          } else {
+            console.warn("Save API returned no record_id. Inspect the response above.");
+          }
+        } catch (error) {
+          console.error("SAVE ERROR:", error);
+          if (error && error.response) {
+            console.error("SAVE ERROR HTTP STATUS:", error.response.status);
+            console.error("SAVE ERROR RESPONSE:", error.response.data);
+          }
+        } finally {
+          hidePageLoader();
+        }
+      }
+
+      // ============================================
+      // LOAD SAVED WORK PLANNING DATA FOR THE WEEK
+      // Fetches from Work_planning_2_Report and
+      // populates the widget with saved data
+      // ============================================
+      // USES CUSTOM API: load_work_planning_data
+      async function loadSavedWorkPlanningData() {
+        var weekRange = getSelectedWeekDateRange();
+        var fromZoho = formatDateForZoho(weekRange.fromDate);
+        var toZoho = formatDateForZoho(weekRange.toDate);
+
+        console.log("LOADING saved Work_planning_2 data:", fromZoho, "to", toZoho);
+        isLoadingData = true;
+
+        try {
+          var config = {
+            api_name: "load_work_planning_data",
+            workspace_name: "cocktailartcompany",
+            http_method: "GET",
+            public_key: "839dn30QgsECygOPDp8UKAK6u",
+            query_params: "from_date=" + encodeURIComponent(fromZoho) + "&to_date=" + encodeURIComponent(toZoho)
+          };
+
+          var response = await ZOHO.CREATOR.DATA.invokeCustomApi(config);
+          console.log("LOAD SAVED DATA RAW RESPONSE:", response);
+
+          var parsed = response;
+          if (typeof parsed === "string") {
+            try { parsed = JSON.parse(parsed); } catch(e) { parsed = {}; }
+          }
+
+          if (parsed && parsed.data && !parsed.records) parsed = parsed.data;
+          var savedRecords = parsed.records || [];
+
+          console.log("Saved Work_planning_2 records found:", savedRecords.length);
+
+          if (!savedRecords.length) {
+            console.log("No saved data for this week.");
+            return;
+          }
+
+          // Process each saved record
+          var projectsToFetch = {}; // Collect unique projects that need task fetching
+
+          savedRecords.forEach(function(savedRec) {
+            // Get employee ID and date from the saved record
+            var empLookup = savedRec.Employee_name;
+            var empId = "";
+            if (empLookup && typeof empLookup === "object") {
+              // Lookup field: might be { display_value: "Name", ID: "12345" }
+              empId = String(empLookup.ID || empLookup.id || "");
+            } else {
+              empId = String(empLookup || "");
+            }
+
+            var recordDate = parseZohoDate(savedRec.Date_field);
+            var dayIdx = getDayIndexForDate(recordDate);
+            var recId = savedRec.ID || savedRec.id || "";
+
+            console.log("Processing saved record:", {
+              recordId: recId,
+              employeeId: empId,
+              date: recordDate,
+              dayIndex: dayIdx
+            });
+
+            if (dayIdx < 0 || dayIdx > 6) {
+              console.warn("Date outside Mon-Sat range:", recordDate);
+              return;
+            }
+
+            // Store record ID for future updates
+            if (recId && empId) {
+              savedRecordIds[empId + "_" + recordDate] = recId;
+            }
+
+            // Find matching employee rows BEFORE restoring attendance or subform data.
+            var employeeRows = records.filter(function(r) {
+              return String(r.creatorEmployeeId || "") === empId;
+            });
+
+            if (!employeeRows.length) {
+              console.warn("No widget row found for employee:", empId);
+              return;
+            }
+
+            // Attendance belongs to the main Work_planning_2 record (one value per employee/day).
+            var mainAttendance = String(savedRec.Attendance || "");
+            employeeRows.forEach(function(employeeRow) {
+              if (employeeRow.days && employeeRow.days[dayIdx]) {
+                employeeRow.days[dayIdx].attendance = mainAttendance;
+              }
+            });
+
+            // Get subform data
+            var subformData = savedRec.SubForm_Data1 || savedRec.SubForm_Data || [];
+            if (!Array.isArray(subformData)) subformData = [];
+
+            console.log("Subform rows:", subformData.length);
+
+            // Process each subform row
+            subformData.forEach(function(subRow, subIdx) {
+              // Extract values from subform row (handle lookup fields)
+              var goalId = "";
+              var subGoalId = "";
+              var projectId = "";
+              var projectName = "";
+              var taskListCreatorId = "";
+              var parentTaskId = "";
+              var childTaskId = "";
+
+              if (subRow.Main_Goal_Sub_Goal) {
+                goalId = typeof subRow.Main_Goal_Sub_Goal === "object"
+                  ? String(subRow.Main_Goal_Sub_Goal.ID || subRow.Main_Goal_Sub_Goal.id || "")
+                  : String(subRow.Main_Goal_Sub_Goal || "");
+              }
+              if (subRow.Main_Goal_Sub_Goal1) {
+                subGoalId = typeof subRow.Main_Goal_Sub_Goal1 === "object"
+                  ? String(subRow.Main_Goal_Sub_Goal1.ID || subRow.Main_Goal_Sub_Goal1.id || "")
+                  : String(subRow.Main_Goal_Sub_Goal1 || "");
+              }
+              if (subRow.Projects) {
+                projectId = typeof subRow.Projects === "object"
+                  ? String(subRow.Projects.ID || subRow.Projects.id || "")
+                  : String(subRow.Projects || "");
+                if (typeof subRow.Projects === "object") {
+                  projectName = String(
+                    subRow.Projects.display_value ||
+                    subRow.Projects.project_name ||
+                    subRow.Projects.name ||
+                    subRow.Projects.Project_Name ||
+                    ""
+                  );
+                }
+              }
+              if (subRow.Task_List_name) {
+                taskListCreatorId = typeof subRow.Task_List_name === "object"
+                  ? String(subRow.Task_List_name.ID || subRow.Task_List_name.id || "")
+                  : String(subRow.Task_List_name || "");
+              }
+              if (subRow.Parent_Task) {
+                parentTaskId = typeof subRow.Parent_Task === "object"
+                  ? String(subRow.Parent_Task.ID || subRow.Parent_Task.id || "")
+                  : String(subRow.Parent_Task || "");
+              }
+              if (subRow.Child_task) {
+                childTaskId = typeof subRow.Child_task === "object"
+                  ? String(subRow.Child_task.ID || subRow.Child_task.id || "")
+                  : String(subRow.Child_task || "");
+              }
+
+              var statusVal = subRow.Status || "";
+              var timeVal = subRow.Decimal != null ? String(subRow.Decimal) : "";
+              var attendanceVal = mainAttendance;
+
+              console.log("Subform row " + subIdx + ":", {
+                goalId: goalId,
+                subGoalId: subGoalId,
+                projectId: projectId,
+                parentTaskId: parentTaskId,
+                childTaskId: childTaskId,
+                status: statusVal,
+                time: timeVal,
+                attendance: attendanceVal
+              });
+
+              // Find the matching goal row for this employee
+              var targetRow = null;
+              if (goalId || subGoalId) {
+                targetRow = employeeRows.find(function(r) {
+                  var goalMatch = !goalId || String(r.goalId || "") === goalId;
+                  var subGoalMatch = !subGoalId || String(r.subGoalId || "") === subGoalId;
+                  return goalMatch && subGoalMatch;
+                });
+              }
+              // Fallback: use first employee row
+              if (!targetRow) targetRow = employeeRows[0];
+
+              if (!targetRow) return;
+
+              // Populate the task on the target day
+              var day = targetRow.days[dayIdx];
+              if (!day) return;
+
+              if (!Array.isArray(day.tasks)) {
+                day.tasks = [createEmptyTask(day.projectOptions || [])];
+              }
+
+              // Find an empty task slot or create one
+              var taskSlot = null;
+              if (subIdx === 0 && day.tasks.length > 0 && !day.tasks[0].project) {
+                // Use the first empty slot
+                taskSlot = day.tasks[0];
+              } else if (subIdx > 0 || (day.tasks[0] && day.tasks[0].project)) {
+                // Add a new task slot
+                taskSlot = createEmptyTask(day.projectOptions || []);
+                day.tasks.push(taskSlot);
+              } else {
+                taskSlot = day.tasks[0];
+              }
+
+              if (taskSlot) {
+                // Keep the Creator parent record ID and this exact subform row ID.
+                // The cross button uses these IDs to delete only this saved row.
+                taskSlot.workPlanningRecordId = String(recId || "");
+                taskSlot.subformRowId = String(subRow.ID || subRow.id || "");
+                taskSlot.project = projectId;
+
+                // Keep a previously saved project visible on this task row
+                // even when it is no longer returned by the eligibility API.
+                // This is a row-specific option; the shared eligible project
+                // list remains unchanged for all other rows.
+                taskSlot.projectOptions = (day.projectOptions || []).slice();
+                if (projectId && !taskSlot.projectOptions.some(function(project) {
+                  return String(project.project_id || "") === String(projectId);
+                })) {
+                  taskSlot.projectOptions.push({
+                    project_id: String(projectId),
+                    project_name: projectName || (typeof subRow.Projects === "string" ? "Previously saved project" : "Previously saved project")
+                  });
+                }
+
+                taskSlot.taskList = "";
+                taskSlot.taskListCreatorRecordId = taskListCreatorId;
+                // Parent_Task in Work_planning_2 is a lookup to the Creator
+                // Task record. Keep that Creator ID separately until the
+                // project's task cache is loaded; the dropdown itself uses
+                // the external Task_ID as its option value.
+                taskSlot.parent = "";
+                taskSlot.parentRecordId = parentTaskId;
+                taskSlot.savedParentCreatorRecordId = parentTaskId;
+                // Child_task dropdown values are Creator Task record IDs.
+                taskSlot.child = "";
+                taskSlot.childRecordId = childTaskId;
+                taskSlot.status = statusVal;
+                taskSlot.time = timeVal;
+                taskSlot.attendance = attendanceVal;
+                if (attendanceVal && !day.attendance) day.attendance = attendanceVal;
+
+                // Track projects that need task dropdown fetching
+                if (projectId && !taskCache[getTaskCacheKey(projectId, empId)]) {
+                  projectsToFetch[projectId] = empId;
+                }
+              }
+            });
+          });
+
+          // Keep the day-level attendance synchronized across all rows for this employee/date.
+          records.forEach(function(widgetRow) {
+            var widgetDay = widgetRow.days && widgetRow.days[0];
+            // Attendance is restored per saved record above; do not overwrite other dates.
+            (widgetRow.days || []).forEach(function(day) {
+              if (day.attendance) (day.tasks || []).forEach(function(task) { task.attendance = day.attendance; });
+            });
+          });
+
+          // Fetch task dropdowns for all saved projects
+          var projectIds = Object.keys(projectsToFetch);
+          if (projectIds.length > 0) {
+            console.log("Fetching task dropdowns for", projectIds.length, "saved projects");
+            for (var p = 0; p < projectIds.length; p++) {
+              var pid = projectIds[p];
+              await fetchTasksForProjectSilent(pid, projectsToFetch[pid]);
+            }
+          }
+
+          // Resolve saved Parent_Task lookup IDs to the Task_ID values used
+          // by the Parent Task dropdown. Both IDs refer to the same Creator
+          // Task record, but they are different fields/identifiers.
+          records.forEach(function(widgetRow) {
+            (widgetRow.days || []).forEach(function(day) {
+              (day.tasks || []).forEach(function(task) {
+                var savedParentCreatorId = String(
+                  task.savedParentCreatorRecordId || task.parentRecordId || ""
+                );
+                if (!savedParentCreatorId || !task.project) return;
+
+                var projectTasks = taskCache[getTaskCacheKey(task.project, widgetRow.creatorEmployeeId)];
+                if (!projectTasks) return;
+
+                var taskListRecord = (projectTasks.taskLists || []).find(function(item) {
+                  return String(item.Creator_Record_ID || "") === String(task.taskListCreatorRecordId || "");
+                });
+                if (taskListRecord) {
+                  task.taskList = String(taskListRecord.Creator_Record_ID || "");
+                  task.taskListZohoId = String(taskListRecord.Task_List_ID || "");
+                }
+
+                var parentRecord = projectTasks && Array.isArray(projectTasks.parents)
+                  ? projectTasks.parents.find(function(item) {
+                      return String(item.Creator_Record_ID || "") === savedParentCreatorId;
+                    })
+                  : null;
+
+                if (parentRecord) {
+                  task.parent = String(parentRecord.Task_ID || "");
+                  task.parentRecordId = String(parentRecord.Creator_Record_ID || "");
+                  console.log("RESTORED PARENT TASK:", {
+                    creatorRecordId: savedParentCreatorId,
+                    dropdownTaskId: task.parent,
+                    taskName: parentRecord.Task_Name
+                  });
+                } else {
+                  console.warn("Could not match saved Parent_Task Creator ID to a parent task record:", {
+                    projectId: task.project,
+                    savedParentCreatorId: savedParentCreatorId,
+                    availableParents: projectTasks && projectTasks.parents
+                      ? projectTasks.parents.length : 0
+                  });
+                }
+
+                if (task.childRecordId) {
+                  var childOptions = (projectTasks.childrenByParent || {})[task.parent] || [];
+                  var savedChild = childOptions.find(function(item) {
+                    return String(item.Creator_Record_ID || "") === String(task.childRecordId);
+                  });
+                  if (savedChild) task.child = String(savedChild.Task_ID || "");
+                }
+              });
+            });
+          });
+
+          // Re-render after restoring parent/child dropdown selections.
+          render();
+          console.log("Saved data loaded and rendered successfully.");
+
+        } catch (error) {
+          console.error("LOAD SAVED DATA ERROR:", error);
+        } finally {
+          isLoadingData = false;
+        }
+      }
+
+      // Silent version of fetchTasksForProject (no loader, no render)
+      // Just populates the taskCache
+      // USES CUSTOM API: fetch_tasks_for_project
+      async function fetchTasksForProjectSilent(projectId, employeeId) {
+        const cacheKey = getTaskCacheKey(projectId, employeeId);
+        if (!projectId || taskCache[cacheKey]) return;
+
+        try {
+          var config = {
+            api_name: "fetch_tasks_for_project",
+            workspace_name: "cocktailartcompany",
+            http_method: "GET",
+            public_key: "RQ6mJqbU6H8k5Y3mgQs1ks2UM",
+            query_params: "project_id=" + encodeURIComponent(projectId)
+              + "&creator_empl_id=" + encodeURIComponent(employeeId || "")
+          };
+
+          var response = await ZOHO.CREATOR.DATA.invokeCustomApi(config);
+          console.log("SILENT TASK FETCH RAW RESPONSE:", response);
+
+          var parsed = response;
+          if (typeof parsed === "string") {
+            try { parsed = JSON.parse(parsed); } catch(e) { parsed = {}; }
+          }
+          if (parsed && parsed.data && !parsed.parents && !parsed.task_lists) parsed = parsed.data;
+
+          taskCache[cacheKey] = {
+            parents: parsed.parents || [],
+            childrenByParent: parsed.childrenByParent || {},
+            taskLists: parsed.task_lists || []
+          };
+          console.log("Silent task fetch:", cacheKey, taskCache[cacheKey]);
+        } catch (error) {
+          console.error("Silent task fetch error:", cacheKey, error);
+          taskCache[cacheKey] = { parents: [], childrenByParent: {}, taskLists: [] };
+        }
+      }
+
+      // ============================================
+      // FETCH TASKS WHEN A PROJECT IS SELECTED
+      // ============================================
+      const TASK_APP_NAME = "project-dashboard";
+
+      // Print the project task records once per employee + project.
+      // The task list is project-wide (parents may not have an Owner2 assignment).
+      function printTasksForEmployeeProject(
+        projectId,
+        employeeId,
+        taskRecords,
+      ) {
+        const employee = records.find(function (record) {
+          return (
+            String(record.creatorEmployeeId || "") === String(employeeId || "")
+          );
+        });
+
+        const email = employee ? employee.email : "";
+        const employeeName = employee ? employee.employee : "Unknown employee";
+        const pairKey =
+          String(employeeId || "") + "::" + String(projectId || "");
+
+        if (printedTaskPairs[pairKey]) return;
+        printedTaskPairs[pairKey] = true;
+
+        console.group("FIRST TASK LOAD — EMPLOYEE + PROJECT");
+        console.log("Employee:", employeeName);
+        console.log("Employee ID:", employeeId);
+        console.log("Employee email:", email);
+        console.log("Project ID:", projectId);
+        console.log("Total task records:", (taskRecords || []).length);
+        console.table(
+          (taskRecords || []).map(function (task) {
+            return {
+              Task_ID: task.Task_ID,
+              Task_Name: task.Task_Name,
+              Task_System_ID: task.Task_System_ID,
+              Parent_Task_ID: task.Parent_Task_ID,
+              Custom_Status: task.Custom_Status,
+              Creator_Record_ID: task.ID,
+            };
+          }),
+        );
+        console.log("Full task records:", taskRecords || []);
+        console.groupEnd();
+      }
+
+      async function fetchTasksForProject(
+        projectId,
+        employeeId,
+        recordIndex,
+        dayIndex,
+      ) {
+        showPageLoader("Loading project tasks...");
+        await nextBrowserPaint();
+        const cacheKey = getTaskCacheKey(projectId, employeeId);
+
+        try {
+          if (!projectId) {
+            console.warn("Missing Project ID");
+            return;
+          }
+
+          // If tasks are already cached for this project, print them once
+          // for this employee + project pair, then re-render without another API call.
+          if (taskCache[cacheKey]) {
+            console.log("Using cached tasks for employee/project:", cacheKey);
+            const cachedParents = taskCache[cacheKey].parents || [];
+            const cachedChildren = Object.values(
+              taskCache[cacheKey].childrenByParent || {},
+            ).flat();
+            printTasksForEmployeeProject(
+              projectId,
+              employeeId,
+              cachedParents.concat(cachedChildren),
+            );
+            render();
+            return;
+          }
+
+          console.log("Fetching ALL tasks for Project:", projectId);
+
+          console.log(
+            "Loading tasks for selected project row:",
+            recordIndex,
+            "day:",
+            dayIndex,
+          );
+
+          // =============================================
+          // CUSTOM API CALL: fetch_tasks_for_project
+          // Fetches ALL tasks for this project via custom Deluge function
+          // =============================================
+          const config = {
+            api_name: "fetch_tasks_for_project",
+            workspace_name: "cocktailartcompany",
+            http_method: "GET",
+            public_key: "RQ6mJqbU6H8k5Y3mgQs1ks2UM",
+query_params: "project_id=" + encodeURIComponent(projectId)
+             + "&creator_empl_id=" + encodeURIComponent(employeeId || "")
+          };
+
+          const response = await ZOHO.CREATOR.DATA.invokeCustomApi(config);
+          console.log("TASK RESPONSE:", response);
+
+          // Parse JSON response from custom function
+          var parsed = response;
+          if (typeof parsed === "string") {
+            try { parsed = JSON.parse(parsed); } catch(e) { parsed = {}; }
+          }
+
+          if (parsed && parsed.data && !parsed.parents && !parsed.task_lists) parsed = parsed.data;
+
+          var parentRecords = parsed.parents || [];
+          var childrenByParent = parsed.childrenByParent || {};
+          var taskListRecords = parsed.task_lists || [];
+
+          // Combine all records for logging
+          var allRecords = parentRecords.concat(
+            Object.values(childrenByParent).reduce(function(acc, arr) { return acc.concat(arr); }, [])
+          );
+
+          console.log("Total tasks fetched:", allRecords.length);
+
+          // Print the complete fetched task list once for this employee + project.
+          printTasksForEmployeeProject(projectId, employeeId, allRecords);
+
+          console.log("=== TASK SPLIT RESULTS ===");
+          console.log(
+            "Parent tasks (no Parent_Task_ID):",
+            parentRecords.length,
+          );
+          console.log(
+            "Parent names:",
+            parentRecords.map(function (t) {
+              return t.Task_Name + " (" + t.Task_System_ID + ")";
+            }),
+          );
+          console.log(
+            "Child task groups:",
+            Object.keys(childrenByParent).length,
+          );
+          Object.keys(childrenByParent).forEach(function (pid) {
+            console.log(
+              "  Parent ID " + pid + " → children:",
+              childrenByParent[pid].map(function (t) {
+                return t.Task_Name;
+              }),
+            );
+          });
+
+          // =============================================
+          // CACHE: Store parents + grouped children
+          // Parent dropdown uses Task_ID as value
+          // Child dropdown filters by selected parent's Task_ID
+          // =============================================
+          taskCache[cacheKey] = {
+            parents: parentRecords,
+            childrenByParent: childrenByParent,
+            taskLists: taskListRecords
+          };
+
+          // Re-render to populate the task dropdowns
+          render();
+        } catch (error) {
+          console.error("TASK FETCH ERROR:", error);
+
+          // On error, show empty dropdown
+          taskCache[cacheKey] = { parents: [], childrenByParent: {}, taskLists: [] };
+          render();
+        } finally {
+          hidePageLoader();
+        }
+      }
+
+      // =====================================
+      // TIME CALCULATION CUSTOM API
+      // Called for a selected child task, or for a parent task
+      // only when that parent has no child tasks.
+      // =====================================
+      function callTimeCalculationApi(
+        employeeEmail,
+        selectedDate,
+        taskId,
+        recordIndex,
+        dayIndex,
+        taskIndex,
+      ) {
+        const apiName = "Zoho_Widget_Api_Call_3__Calculate_time";
+        const params = {
+          mail_came: String(employeeEmail || "").trim(),
+          date_: String(selectedDate || "").trim(),
+          task_id: String(taskId || "").trim(),
+        };
+
+        if (!params.mail_came || !params.date_ || !params.task_id) {
+          console.warn("TIME CALC API skipped: missing parameter", params);
+          return Promise.resolve(null);
+        }
+
+        const targetRecord = records[recordIndex];
+        const targetDay = targetRecord && targetRecord.days
+          ? targetRecord.days[dayIndex] : null;
+        const targetTask = targetDay && Array.isArray(targetDay.tasks)
+          ? targetDay.tasks[taskIndex] : null;
+
+        if (!targetTask) {
+          console.error("TIME CALC API skipped: widget task not found", {
+            recordIndex, dayIndex, taskIndex, params
+          });
+          return Promise.resolve(null);
+        }
+
+        // Set the selected task ID before the asynchronous request.
+        targetTask.timeLogTaskId = params.task_id;
+        targetTask.time = "0.00";
+
+        const queryParams =
+          "mail_came=" + encodeURIComponent(params.mail_came) +
+          "&date_=" + encodeURIComponent(params.date_) +
+          "&task_id=" + encodeURIComponent(params.task_id);
+
+        const config = {
+          api_name: apiName,
+          workspace_name: "cocktailartcompany",
+          http_method: "GET",
+          public_key: "zgBK4UC8Ae6w2RxXWjY1vZG8C",
+          query_params: queryParams,
+        };
+
+        console.log("CALLING CUSTOM API:", apiName, params);
+
+        if (
+          !window.ZOHO ||
+          !ZOHO.CREATOR ||
+          !ZOHO.CREATOR.DATA ||
+          typeof ZOHO.CREATOR.DATA.invokeCustomApi !== "function"
+        ) {
+          console.error("TIME CALC API ERROR: invokeCustomApi is unavailable.");
+          return Promise.resolve(null);
+        }
+
+        return ZOHO.CREATOR.DATA.invokeCustomApi(config)
+          .then(function(response) {
+            console.log("TIME CALC API RAW RESPONSE:", response);
+
+            let parsed = response;
+            if (typeof parsed === "string") {
+              try {
+                parsed = JSON.parse(parsed);
+              } catch (error) {
+                console.error("TIME CALC API response is not valid JSON:", error, response);
+                return null;
+              }
+            }
+
+            const currentRecord = records[recordIndex];
+            const currentDay = currentRecord && currentRecord.days
+              ? currentRecord.days[dayIndex] : null;
+            const currentTask = currentDay && Array.isArray(currentDay.tasks)
+              ? currentDay.tasks[taskIndex] : null;
+
+            // Ignore responses belonging to an earlier parent/child selection.
+            if (
+              !currentTask ||
+              String(currentTask.timeLogTaskId || "") !== params.task_id
+            ) {
+              console.log("Ignoring stale Time Log response for task:", params.task_id);
+              return parsed;
+            }
+
+            const totalHours = Number(
+              parsed && parsed.total_hours != null ? parsed.total_hours : 0
+            );
+            currentTask.time = (Number.isFinite(totalHours) ? totalHours : 0).toFixed(2);
+
+            // Per-day columns: Project, Task List, Parent, Child, Status, Time, Attendance.
+            const row = document.querySelector(
+              `#daysRows tr[data-index="${recordIndex}"]`
+            );
+            const timeCell = row && row.querySelectorAll("td")[dayIndex * 7 + 5];
+            const timeInput = timeCell && timeCell.querySelectorAll("input")[taskIndex];
+
+            if (timeInput) {
+              timeInput.value = currentTask.time;
+            }
+
+            updateTotals();
+
+            if (currentTask.attendance) {
+              saveWorkPlanningRecord(currentRecord.creatorEmployeeId, dayIndex);
+            }
+
+            console.log("TIME LOG UPDATED:", {
+              task_id: params.task_id,
+              total_hours: currentTask.time,
+              record_count: parsed && parsed.record_count,
+              recordIndex,
+              dayIndex,
+              taskIndex,
+            });
+            return parsed;
+          })
+          .catch(function(error) {
+            console.error("TIME CALC API CALL FAILED:", error);
+            return null;
+          });
+      }
+
+      // ZOHO CREATOR CUSTOM API - ORIGINAL WORKING SDK METHOD
+      // =====================================
+
+async function fetchWorkPlanningData() {
+  var selectedDate = $("startDate").value;
+  if (!selectedDate) return;
+
+  // Show loader before starting the API calls.
+  showPageLoader("Loading Work Planning...");
+  await nextBrowserPaint();
+
+  try {
+    var weekRange = getSelectedWeekDateRange();
+    var fromDate = weekRange.fromDate;
+    var toDate = weekRange.toDate;
+
+    var queryParams =
+      "from_date=" +
+      encodeURIComponent(fromDate) +
+      "&To_Date=" +
+      encodeURIComponent(toDate);
+
+    var config = {
+      api_name: "work_planning_function_test2",
+      workspace_name: "cocktailartcompany",
+      http_method: "GET",
+      public_key: "kwhXVPXNut8E9vVvuGVrw4QEf",
+      query_params: queryParams
+    };
+
+    console.log("API Request Dates:", fromDate, toDate);
+    console.log("API Query Params:", queryParams);
+
+    if (
+      !window.ZOHO ||
+      !ZOHO.CREATOR ||
+      !ZOHO.CREATOR.DATA ||
+      typeof ZOHO.CREATOR.DATA.invokeCustomApi !== "function"
+    ) {
+      throw new Error(
+        "ZOHO.CREATOR.DATA.invokeCustomApi is not available."
+      );
+    }
+
+    var response =
+      await ZOHO.CREATOR.DATA.invokeCustomApi(config);
+
+    console.log("RAW WORK PLANNING API RESPONSE:", response);
+
+    var parsedResponse = response;
+
+    if (typeof parsedResponse === "string") {
+      parsedResponse = JSON.parse(parsedResponse);
+    }
+
+    console.log(
+      "PARSED WORK PLANNING API RESPONSE:",
+      parsedResponse
+    );
+
+    employeeData = parsedResponse;
+
+    // Create employee and goal/sub-goal rows.
+    prepareEmployeeRecords(parsedResponse);
+
+    // Wait until ALL saved data is restored before hiding loader.
+    $("loaderMessage").textContent =
+      "Loading saved tasks and attendance...";
+
+    await loadSavedWorkPlanningData();
+
+    console.log("WORK PLANNING FULLY LOADED.");
+
+  } catch (error) {
+    console.error("WORK PLANNING API ERROR:", error);
+    alert(
+      "Unable to load Work Planning data. Please refresh and try again."
+    );
+
+  } finally {
+    hidePageLoader();
+  }
+}
+
+
+
+
+      setWeekDate();
+      fetchWorkPlanningData();
+    </script>
+  </body>
+</html>
+  
