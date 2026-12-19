@@ -1,0 +1,81 @@
+map load_work_planning_data(string from_date, string to_date)
+{
+	result = Map();
+	records_list = List();
+	try 
+	{
+		from_dt = from_date.toDate("dd-MMM-yyyy");
+		to_dt = to_date.toDate("dd-MMM-yyyy");
+		saved_records = Work_planning_2[Date_field >= from_dt && Date_field <= to_dt];
+		for each  rec in saved_records
+		{
+			record_map = Map();
+			record_map.put("ID",rec.ID.toString());
+			record_map.put("Date_field",rec.Date_field.toString("dd-MMM-yyyy"));
+			employee_map = Map();
+			if(rec.Employee_name != null)
+			{
+				employee_map.put("ID",rec.Employee_name.ID.toString());
+			}
+			record_map.put("Employee_name",employee_map);
+			subform_list = List();
+			for each  sub_rec in rec.SubForm_Data1
+			{
+				sub_map = Map();
+				// IMPORTANT: Actual Creator subform row ID
+				sub_map.put("ID",sub_rec.ID.toString());
+				if(sub_rec.Main_Goal_Sub_Goal != null)
+				{
+					lookup_map = Map();
+					lookup_map.put("ID",sub_rec.Main_Goal_Sub_Goal.ID.toString());
+					sub_map.put("Main_Goal_Sub_Goal",lookup_map);
+				}
+				if(sub_rec.Main_Goal_Sub_Goal1 != null)
+				{
+					lookup_map = Map();
+					lookup_map.put("ID",sub_rec.Main_Goal_Sub_Goal1.ID.toString());
+					sub_map.put("Main_Goal_Sub_Goal1",lookup_map);
+				}
+				if(sub_rec.Projects != null)
+				{
+					lookup_map = Map();
+					lookup_map.put("ID",sub_rec.Projects.ID.toString());
+					lookup_map.put("display_value",sub_rec.Projects.Project);
+					sub_map.put("Projects",lookup_map);
+				}
+				if(sub_rec.Task_List_name != null)
+				{
+					lookup_map = Map();
+					lookup_map.put("ID",sub_rec.Task_List_name.ID.toString());
+					sub_map.put("Task_List_name",lookup_map);
+				}
+				if(sub_rec.Parent_Task != null)
+				{
+					lookup_map = Map();
+					lookup_map.put("ID",sub_rec.Parent_Task.ID.toString());
+					sub_map.put("Parent_Task",lookup_map);
+				}
+				if(sub_rec.Child_task != null)
+				{
+					lookup_map = Map();
+					lookup_map.put("ID",sub_rec.Child_task.ID.toString());
+					sub_map.put("Child_task",lookup_map);
+				}
+				sub_map.put("Status",ifnull(sub_rec.Status,""));
+				sub_map.put("Decimal",ifnull(sub_rec.Decimal,0));
+				sub_map.put("Meeting_Attendance",ifnull(sub_rec.Meeting_Attendance,""));
+				subform_list.add(sub_map);
+			}
+			record_map.put("SubForm_Data1",subform_list);
+			records_list.add(record_map);
+		}
+		result.put("status","success");
+		result.put("records",records_list);
+		result.put("total_records",records_list.size());
+	}	catch (e)
+	{
+		result.put("status","error");
+		result.put("message",e.toString());
+	}
+	return result;
+}
