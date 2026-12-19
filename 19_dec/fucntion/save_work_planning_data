@@ -1,0 +1,163 @@
+map save_work_planning_data(string payload)
+{
+	result = Map();
+	if(payload == null || payload == "")
+	{
+		result.put("success",false);
+		result.put("message","Empty payload");
+		return result;
+	}
+	info "RAW PAYLOAD RECEIVED: " + payload;
+	data = payload.toMap();
+	employee_id = data.get("employee_id");
+	if(employee_id == null || employee_id == "")
+	{
+		inner = data.get("payload");
+		if(inner != null && inner != "")
+		{
+			data = inner.toString().toMap();
+			employee_id = data.get("employee_id");
+		}
+	}
+	if(employee_id == null || employee_id == "")
+	{
+		clean_payload = payload.toString();
+		if(clean_payload.startsWith("\"") && clean_payload.endsWith("\""))
+		{
+			clean_payload = clean_payload.subString(1,clean_payload.length() - 1);
+		}
+		clean_payload = clean_payload.replaceAll("\\\"","\"",true);
+		data = clean_payload.toMap();
+		employee_id = data.get("employee_id");
+	}
+	date_str = data.get("date");
+	existing_record_id = data.get("existing_record_id");
+	subform_rows_raw = data.get("subform_rows");
+	if(employee_id == null || employee_id == "")
+	{
+		result.put("success",false);
+		result.put("message","Missing employee_id");
+		return result;
+	}
+	if(date_str == null || date_str == "")
+	{
+		result.put("success",false);
+		result.put("message","Missing date");
+		return result;
+	}
+	subform_list = List();
+	if(subform_rows_raw != null)
+	{
+		for each  row in subform_rows_raw
+		{
+			sf_row = Map();
+			// PRESERVE EXISTING SUBFORM ROW ID
+			sub_row_id = row.get("ID");
+			if(sub_row_id != null && sub_row_id != "")
+			{
+				sf_row.put("ID",sub_row_id.toString());
+			}
+			goal_id = row.get("Main_Goal_Sub_Goal");
+			if(goal_id != null && goal_id != "")
+			{
+				sf_row.put("Main_Goal_Sub_Goal",goal_id);
+			}
+			sub_goal_id = row.get("Main_Goal_Sub_Goal1");
+			if(sub_goal_id != null && sub_goal_id != "")
+			{
+				sf_row.put("Main_Goal_Sub_Goal1",sub_goal_id);
+			}
+			proj_id = row.get("Projects");
+			if(proj_id != null && proj_id != "")
+			{
+				sf_row.put("Projects",proj_id);
+			}
+			task_list_id = row.get("Task_List_name");
+			if(task_list_id != null && task_list_id != "")
+			{
+				sf_row.put("Task_List_name",task_list_id);
+			}
+			parent_task_id = row.get("Parent_Task");
+			if(parent_task_id != null && parent_task_id != "")
+			{
+				sf_row.put("Parent_Task",parent_task_id);
+			}
+			child_task_id = row.get("Child_task");
+			if(child_task_id != null && child_task_id != "")
+			{
+				sf_row.put("Child_task",child_task_id);
+			}
+			status_val = row.get("Status");
+			if(status_val != null && status_val != "")
+			{
+				sf_row.put("Status",status_val);
+			}
+			decimal_val = row.get("Decimal");
+			if(decimal_val != null)
+			{
+				sf_row.put("Decimal",decimal_val);
+			}
+			attendance_val = row.get("Meeting_Attendance");
+			if(attendance_val != null && attendance_val != "")
+			{
+				sf_row.put("Meeting_Attendance",attendance_val);
+			}
+			subform_list.add(sf_row);
+		}
+	}
+	date_value = date_str.toDate("dd-MMM-yyyy");
+	if(existing_record_id != null && existing_record_id != "")
+	{
+		update_map = Map();
+		update_map.put("Date_field",date_value.toString("dd-MMM-yyyy"));
+		update_map.put("Employee_name",employee_id);
+		update_map.put("SubForm_Data1",subform_list);
+		update_resp = zoho.creator.updateRecord("cocktailartcompany","project-dashboard","Work_planning_2_Report",existing_record_id.toLong(),update_map,Map(),"zoho_creator_connection2");
+		info "UPDATE RESPONSE: " + update_resp;
+		if(update_resp.get("code") == 3000)
+		{
+			result.put("success",true);
+			result.put("record_id",existing_record_id);
+			result.put("action","updated");
+			result.put("message","Record updated successfully");
+		}
+		else
+		{
+			result.put("success",false);
+			result.put("message","Update failed");
+			result.put("response",update_resp);
+		}
+	}
+	else
+	{
+		create_map = Map();
+		create_map.put("Date_field",date_value.toString("dd-MMM-yyyy"));
+		create_map.put("Employee_name",employee_id);
+		create_map.put("SubForm_Data1",subform_list);
+		create_resp = zoho.creator.createRecord("cocktailartcompany","project-dashboard","Work_planning_2",create_map,Map(),"zoho_creator_connection2");
+		info "CREATE RESPONSE: " + create_resp;
+		new_id = "";
+		if(create_resp.get("data") != null)
+		{
+			new_id = create_resp.get("data").get("ID").toString();
+		}
+		else if(create_resp.get("ID") != null)
+		{
+			new_id = create_resp.get("ID").toString();
+		}
+		if(create_resp.get("code") == 3000 || new_id != "")
+		{
+			result.put("success",true);
+			result.put("record_id",new_id);
+			result.put("action","created");
+			result.put("message","Record created successfully");
+		}
+		else
+		{
+			result.put("success",false);
+			result.put("message","Creation failed");
+			result.put("response",create_resp);
+		}
+	}
+	return result;
+}
