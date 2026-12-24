@@ -1,0 +1,57 @@
+Test Nil 11
+
+
+SELECT
+		 p."Project Name" AS "Project",
+		 c."Customer Name" AS "Customer",
+		 'Invoice' AS "Type",
+		 i."Invoice Number" AS "Document",
+		 i."Invoice Date" AS "Date",
+		 ii."Sub Total (BCY)" AS "Revenue",
+		 0 AS "Cost"
+FROM  "Invoice Items" ii
+JOIN "Invoices" i ON i."Invoice ID"  = ii."Invoice ID" 
+JOIN "Projects" p ON p."Project ID"  = ii."Project ID" 
+LEFT JOIN "Customers" c ON c."Customer ID"  = p."Customer ID"  
+WHERE	 i."Invoice Status"  NOT IN ( 'Draft'  , 'Void'  )
+UNION ALL
+ SELECT
+		 p."Project Name",
+		 c."Customer Name",
+		 'Bill',
+		 b."Bill Number",
+		 b."Bill Date",
+		 0,
+		 bi."Sub Total (BCY)"
+FROM  "Bill Item" bi
+JOIN "Bills" b ON b."Bill ID"  = bi."Bill ID" 
+JOIN "Projects" p ON p."Project ID"  = bi."Project ID" 
+LEFT JOIN "Customers" c ON c."Customer ID"  = p."Customer ID"  
+WHERE	 b."Bill Status"  <> 'Draft'
+UNION ALL
+ SELECT
+		 p."Project Name",
+		 c."Customer Name",
+		 'Expense',
+		 NULL,
+		 NULL,
+		 0,
+		 ex."Sub Total (BCY)"
+FROM  "Expense Item" ex
+JOIN "Projects" p ON p."Project ID"  = ex."Project ID" 
+LEFT JOIN "Customers" c ON c."Customer ID"  = p."Customer ID"  
+UNION ALL
+ SELECT
+		 p."Project Name",
+		 c."Customer Name",
+		 'ZP User Cost',
+		 NULL,
+		 NULL,
+		 0,
+		 COALESCE(CAST(NULLIF(zp."ZP User Cost", '') AS DECIMAL (18, 2)), 0)
+FROM  "ZP Project Costs" zp
+JOIN "Projects" p ON p."Zoho Project Reference ID"  = zp."ZP Project ID" 
+LEFT JOIN "Customers" c ON c."Customer ID"  = p."Customer ID"  
+ 
+ 
+ 
