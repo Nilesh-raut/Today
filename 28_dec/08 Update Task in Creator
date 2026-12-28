@@ -1,0 +1,125 @@
+PORTAL_ID = "60072010791";
+// ---------------------------------
+// STEP 1: FETCH LATEST PROJECT TASK
+// ---------------------------------
+fetch_task = invokeurl
+[
+	url :"https://projectsapi.zoho.in/api/v3/portal/" + PORTAL_ID + "/projects/" + project_id + "/tasks/" + task_id
+	type :GET
+	connection:"project_connection_1"
+];
+PROJECT_ID = fetch_task.get("project").get("id");
+// ---------------------------------
+// STEP 2: FETCH PROJECT DETAILS
+// ---------------------------------
+project_details = invokeurl
+[
+	url :"https://projectsapi.zoho.in/api/v3/portal/" + PORTAL_ID + "/projects/" + PROJECT_ID
+	type :GET
+	connection:"project_connection_1"
+];
+// ---------------------------------
+// STEP 3: PREPARE CREATOR MAP
+// ---------------------------------
+creator_map = Map();
+creator_map.put("Task_Name",fetch_task.get("name"));
+// ---------------------------------
+// STEP 4: SEARCH CREATOR USERS
+// ---------------------------------
+zoho_creator_user_rec_id = List();
+task_user = fetch_task.get("owners_and_work").get("owners");
+for each  user_itera in task_user
+{
+	criteria = "(email1 == \"" + user_itera.get("email") + "\")";
+	creator_users = zoho.creator.getRecords("cocktailartcompany","project-dashboard","Copy_of_Users",criteria,1,200,"zoho_creator_connection");
+	if(creator_users.get("code") == 3000)
+	{
+		zoho_creator_user_rec_id.add(creator_users.get("data").get(0).get("ID"));
+	}
+}
+// ---------------------------------
+// STEP 5: ADD TASK DETAILS
+// ---------------------------------
+creator_map.put("Owner2",zoho_creator_user_rec_id);
+creator_map.put("Custom_Status",fetch_task.get("status").get("name"));
+creator_map.put("Task_System_ID",fetch_task.get("prefix"));
+creator_map.put("Task_ID",fetch_task.get("id"));
+if(fetch_task.get("parental_info") != null)
+{
+	creator_map.put("Parent_Task_ID",fetch_task.get("parental_info").get("parent_task_id"));
+}
+creator_map.put("Projects_Lookup",project_details.get("creator_project_rec_id"));
+// ---------------------------------
+// STEP 6: SEARCH EXISTING CREATOR TASK
+// ---------------------------------
+task_criteria = "(Task_ID == \"" + fetch_task.get("id") + "\")";
+creator_tasks = zoho.creator.getRecords("cocktailartcompany","project-dashboard","Task_Report",task_criteria,1,200,"zoho_creator_connection");
+// ---------------------------------
+// STEP 7: UPDATE EXISTING RECORD
+// ---------------------------------
+if(creator_tasks.get("code") == 3000)
+{
+	creator_record_id = creator_tasks.get("data").get(0).get("ID");
+	temp_map = Map();
+	update_response = zoho.creator.updateRecord("cocktailartcompany","project-dashboard","Task_Report",creator_record_id.toLong(),creator_map,temp_map,"zoho_creator_connection");
+	info "CREATOR UPDATE RESPONSE:";
+	info update_response;
+	// 	update the zoho project assig users ---------------------------------
+	if(update_response.get("code") == 3000)
+	{
+		// -------------------------------------------------------
+		creator_user_ids = List();
+		// STEP 1: Fetch users from 5 pages
+		for each  page_no in {1,2,3,4,5}
+		{
+			project_users = invokeurl
+			[
+				url :"https://projectsapi.zoho.in/api/v3.1/portal/" + PORTAL_ID + "/projects/" + project_id + "/users?type=portal_user&view_type=active&page=" + page_no + "&per_page=200"
+				type :GET
+				connection:"project_connection_1"
+			];
+			info "FETCHING PAGE:";
+			info page_no;
+			users_list = project_users.get("users");
+			if(users_list != null && users_list.size() > 0)
+			{
+				for each  user_rec in users_list
+				{
+					user_email = user_rec.get("email");
+					if(user_email != null && user_email != "")
+					{
+						criteria = "(email1 == \"" + user_email + "\")";
+						creator_users = zoho.creator.getRecords("cocktailartcompany","project-dashboard","Copy_of_Users",criteria,1,200,"zoho_creator_connection");
+						if(creator_users.get("code") == 3000)
+						{
+							creator_id = creator_users.get("data").get(0).get("ID");
+							if(!creator_user_ids.contains(creator_id))
+							{
+								creator_user_ids.add(creator_id);
+							}
+						}
+					}
+				}
+			}
+			else
+			{
+				info "No more users found on page:";
+				info page_no;
+			}
+		}
+		// STEP 2: Update Creator Project
+		info "FINAL CREATOR USER IDS:";
+		info creator_user_ids;
+		update_map = Map();
+		update_map.put("assigned_user",creator_user_ids);
+		update_response = zoho.creator.updateRecord("cocktailartcompany","project-dashboard","Projects_Report",creator_project_rec_id,update_map,Map(),"zoho_creator_connection");
+		info "PROJECT UPDATE RESPONSE:";
+		info update_response;
+	}
+}
+else
+{
+	info "No matching Creator task found.";
+	info "Projects Task ID: " + fetch_task.get("id");
+}
+return "success";
