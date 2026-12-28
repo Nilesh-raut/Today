@@ -1,0 +1,55 @@
+// 1. Fetch the latest task details
+fetch_task = invokeurl
+[
+	url :"https://projectsapi.zoho.in/api/v3/portal/60072010791/projects/" + project_id + "/tasks/" + task_id
+	type :GET
+	connection:"project_connection_1"
+];
+fetched_task_id = ifnull(fetch_task.get("id"),"").toString().trim();
+if(fetched_task_id == "")
+{
+	info "STOPPED - task fetch error:";
+	info fetch_task;
+}
+else
+{
+	info "Task ID: " + fetched_task_id;
+	project_info = fetch_task.get("project");
+	task_name = ifnull(fetch_task.get("name"),"").toString();
+	// 2. Get actual cost (0 if the task has no cost yet)
+	actual_cost = "0";
+	budget_info = fetch_task.get("budget_info");
+	if(budget_info != null)
+	{
+		cost_info = budget_info.get("cost_budget_info");
+		if(cost_info != null && ifnull(cost_info.get("actual_cost"),"").toString() != "")
+		{
+			actual_cost = cost_info.get("actual_cost").toString();
+		}
+	}
+	info "Actual Cost: " + actual_cost;
+	// 3. Prepare the row
+	columns_map = Map();
+	columns_map.put("Project_ID",project_info.get("id").toString());
+	columns_map.put("Project_Name",project_info.get("name").toString());
+	columns_map.put("Task_ID",fetched_task_id);
+	columns_map.put("Task Name",task_name);
+	columns_map.put("Actual_Cost",actual_cost);
+	// 4. Update the row, or add it if it does not exist
+	config_map = Map();
+	config_map.put("columns",columns_map);
+	config_map.put("criteria","\"Task_ID\"='" + fetched_task_id + "'");
+	config_map.put("addIfNotExist",true);
+	headers_map = Map();
+	headers_map.put("ZANALYTICS-ORGID","60091688692");
+	sync_response = invokeurl
+	[
+		url :"https://analyticsapi.zoho.in/restapi/v2/workspaces/567597000000004002/views/567597000000316041/rows?CONFIG=" + zoho.encryption.urlEncode(config_map.toString())
+		type :PUT
+		headers:headers_map
+		connection:"analytics_connection_1"
+	];
+	info "Sync response:";
+	info sync_response;
+}
+return "success";
